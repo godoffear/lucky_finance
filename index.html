@@ -158,7 +158,18 @@ details.dt summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip.pc.on{background:var(--fx-soft);border-color:var(--fx);color:var(--fx)}
 .pf{border:1.5px solid var(--muted);background:var(--surface);box-shadow:inset 0 0 0 100px var(--fx-soft)}
-.bdbub{position:fixed;z-index:60;background:var(--surface);color:var(--ink);border:1px solid var(--muted);border-radius:14px;padding:12px 34px 10px 12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.bdbub .row{display:flex;justify-content:space-between;padding:2px 0}.bdx{position:absolute;top:6px;right:6px;width:22px;height:22px;padding:0;margin:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:13px}.bdar{position:absolute;top:-7px;width:12px;height:12px;background:inherit;border-left:1px solid var(--muted);border-top:1px solid var(--muted);transform:rotate(45deg)}.bdh{display:block;margin:8px 0 0;padding:0;border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline}
+.bdbub{position:fixed;z-index:60;background:var(--surface);color:var(--ink);border:1px solid var(--muted);border-radius:13px;padding:12px 12px 4px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.bdbub .bdtitle{font-size:13px;line-height:20px;padding-right:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdbub .bdrows{border-top:1px solid var(--line);margin-top:8px;padding-top:5px}
+.bdbub .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:4px 0;font-size:12px;line-height:18px}
+.bdbub .row span:last-child,.bdbub .row b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.bdbub .bdactions{border-top:1px solid var(--line);margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bdbub .bdactions button{height:44px;display:inline-flex;align-items:center;border:0;background:none;padding:0 2px;font-size:12px;white-space:nowrap}
+.bdbub .bdh{color:var(--muted);text-decoration:underline}
+.bdbub .bdrecord{color:var(--fx);font-weight:600}
+.bdbub .bdrecord span{border:1px solid var(--fx);background:var(--fx-soft);border-radius:7px;padding:5px 9px}
+.bdx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:14px}
+.bdar{position:absolute;top:-7px;width:12px;height:12px;background:inherit;border-left:1px solid var(--muted);border-top:1px solid var(--muted);transform:rotate(45deg)}
 .exm{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 0 0 10px;padding:0;border:0;border-radius:50%;background:#f0b429;color:#1a1200;font-weight:800;font-size:14px;vertical-align:4px}
 .pcol{width:22px;height:22px;flex:none;padding:0;margin:0;border:0;border-radius:7px;background:var(--fx-soft);color:var(--ink);display:grid;place-items:center}.pcol svg{width:12px;height:12px;display:block}.pcol.up svg{transform:rotate(180deg)}
 .pen{width:40px;height:40px;flex:none;padding:0;margin:0;border-radius:12px;border:1.5px solid var(--muted);background:var(--bg);color:var(--ink);font-size:17px;display:grid;place-items:center}
@@ -4105,16 +4116,26 @@ function bdClose(){var o=document.getElementById('bdbub');if(o)o.remove();}
 H.bdiff=function(el){
   if(document.getElementById('bdbub')){bdClose();return;}
   var l=bdiffList();if(!l.length){toast('Расхождений нет');return;}
-  var r=el.getBoundingClientRect(),w=Math.min(300,window.innerWidth-24),left=Math.max(12,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-12)),top=r.bottom+10,ar=Math.max(14,Math.min(w-30,r.left+r.width/2-left-6));
+  var r=el.getBoundingClientRect(),w=Math.min(272,window.innerWidth-24),left=Math.max(12,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-12)),top=r.bottom+10,ar=Math.max(14,Math.min(w-30,r.left+r.width/2-left-6));
   var h='<button class="bdx" data-a="bdclose" aria-label="Закрыть">✕</button><div class="bdar" style="left:'+ar+'px"></div>';
   l.forEach(function(x,i){
-    h+='<div'+(i?' style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"':'')+'><b>Расхождение с банком: '+esc(x.name)+'</b><div class="row" style="margin-top:6px"><span class="muted">В банке</span><span>'+fmt(x.bank,x.cur)+'</span></div><div class="row"><span class="muted">В приложении</span><span>'+fmt(x.app,x.cur)+'</span></div><div class="row"><span class="muted">Разница</span><b class="warn">'+(x.diff>0?'+':'−')+fmt(Math.abs(x.diff),x.cur)+'</b></div><button class="bdh" data-a="bdhide" data-id="'+esc(x.id)+'">Скрыть на день</button></div>';
+    h+='<section'+(i?' style="margin-top:8px"':'')+'><div class="bdtitle"><b>Расхождение · '+esc(x.name)+'</b></div><div class="bdrows"><div class="row"><span class="muted">В банке</span><span>'+fmt(x.bank,x.cur)+'</span></div><div class="row"><span class="muted">В приложении</span><span>'+fmt(x.app,x.cur)+'</span></div><div class="row"><span class="muted">Разница</span><b class="warn">'+(x.diff>0?'+':'−')+fmt(Math.abs(x.diff),x.cur)+'</b></div></div><div class="bdactions"><button class="bdh" data-a="bdhide" data-id="'+esc(x.id)+'">Скрыть на день</button><button class="bdrecord" data-a="bdrecord" data-id="'+esc(x.id)+'" aria-label="Записать разницу по счёту '+esc(x.name)+'"><span>Записать</span></button></div></section>';
   });
   var d=document.createElement('div');d.id='bdbub';d.className='bdbub';d.style.cssText='left:'+left+'px;top:'+top+'px;width:'+w+'px';d.innerHTML=h;
   document.body.appendChild(d);
 };
 H.bdclose=function(){bdClose();};
 H.bdhide=function(el){var st=lsGet(BDIFFKEY,{}),e=st[el.dataset.id];if(e){e.hide=Date.now()+864e5;lsSet(BDIFFKEY,st);}bdClose();render();};
+H.bdrecord=function(el){
+  var x=bdiffList().filter(function(v){return v.id===el.dataset.id;})[0];
+  if(!x)return;
+  bdClose();
+  openOp(x.diff>0?'expense':'income');
+  if(!F)return;
+  F.acc=x.id;
+  F.amountS=inp(Math.abs(x.diff));
+  renderOp();
+};
 document.addEventListener('click',function(e){if(!e.target.closest('#bdbub')&&!e.target.closest('[data-a="bdiff"]'))bdClose();});
 function pendRefresh(){if(nav.tab==='home'&&$('#sheet').hidden)render();}
 function pendPull(){
