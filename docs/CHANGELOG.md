@@ -2,6 +2,7 @@
 
 Кратко: в `index.html` (`CHANGELOG`) хранятся 5 последних версий, здесь полный список по истории git (только выпуски). Подробности и причины решений: `docs/DECISIONS.md`.
 
+- 2026-12-21 — Release 4.23: русские названия товаров из чека в заметках расходов по подкатегориям
 - 2026-11-15 — Release 4.12: one-off subscription entry after bank reconciliation
 - 2026-11-15 — Release 4.11: note pencil for bank operations, highlighted category sheet fields
 - 2026-11-14 — Release 4.10: subcategories for bank operations, pending list with checkboxes, unified 'вы' wording
