@@ -3989,7 +3989,7 @@ function rcSave(accId){
   R.items.forEach(function(x){var a=+x.a||0;if(!a)return;var k=x.c+'\u0001'+(x.s||'');if(!(k in groups)){groups[k]={c:x.c,sub:x.s||'',s:0,n:[]};order.push(k);}groups[k].s+=a;groups[k].n.push(x.n||x.o);});
   var rid=uid(),made=0;
   order.forEach(function(k){var g=groups[k];if(g.s<=0)return;
-    var t={id:uid(),seq:S.seq++,date:R.date,type:'expense',acc:accId,amount:g.s,note:('Чек · '+(R.store||'без названия')).slice(0,80),cat:g.c,rid:rid};if(g.sub)t.sub=g.sub;S.tx.push(t);made++;});
+    var t={id:uid(),seq:S.seq++,date:R.date,type:'expense',acc:accId,amount:g.s,note:'Чек · '+(R.store||'без названия')+' · '+g.n.join(', '),cat:g.c,rid:rid};if(g.sub)t.sub=g.sub;S.tx.push(t);made++;});
   if(!made){toast('Нечего записывать');return;}
   rcLearn(R.items);S.settings.lastAcc=accId;R=null;closeSheet();commit();hap('ok');toast('Чек записан: '+made+' '+plural(made,'расход','расхода','расходов'));
 }
@@ -4219,7 +4219,7 @@ function renderPend(){
     h+='<div class="pcard"><div class="row" style="gap:8px"><span class="pnum">'+(i+1)+'</span><button class="ov'+(r.c?'':' empty')+'" data-a="pendco" data-i="'+i+'">'+(r.c?catIcon(r.c)+' '+esc(r.c):'Категория')+PCHEV+'</button><input class="pf pamt" inputmode="decimal" data-pr="'+i+'" data-k="a" value="'+esc(r.a===''||r.a==null?'':inp(num(r.a)))+'" autocomplete="off">'+(P.rows.length>1?'<button class="pmini" data-a="pendrm" data-i="'+i+'" aria-label="Убрать строку">✕</button>':'')+'<button class="pmini'+(r.n?' has':'')+'" data-a="pendrown" data-i="'+i+'" aria-label="Заметка к сумме">✎</button></div>';
     if(open)h+='<div class="chips pcats">'+cats.map(function(c){return '<button class="chip'+(c===r.c?' on':'')+'" data-a="pendsc" data-i="'+i+'" data-v="'+esc(c)+'">'+catIcon(c)+' '+esc(c)+'</button>';}).join('')+'</div>';
     if(r.c&&SUBS[r.c])h+='<div class="chips psub">'+subsFor(r.c).map(function(x){var on=x.n===r.s;return '<button class="chip'+(on?' on':'')+'" data-a="pendss" data-i="'+i+'" data-v="'+esc(x.n)+'">'+x.ic+' '+esc(x.n)+(on&&r.auto?'<i class="pauto">авто</i>':'')+'</button>';}).join('')+'</div>';
-    if(r.no||r.n)h+='<input class="pf" data-pr="'+i+'" data-k="n" placeholder="Заметка к этой сумме" value="'+esc(r.n||'')+'" maxlength="60" autocomplete="off">';
+    if(r.no||r.n)h+='<input class="pf" data-pr="'+i+'" data-k="n" placeholder="Заметка к этой сумме" value="'+esc(r.n||'')+'" maxlength="500" autocomplete="off">';
     h+='</div>';
   });
   h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn plain" data-a="pendadd" style="margin-top:0;flex:1">+ Категория</button></div><div id="pendst" style="margin-top:14px;border-top:1px solid var(--line);padding:12px 0 4px;position:sticky;bottom:0;background:var(--surface);z-index:2">'+pendStatus()+'</div>';
@@ -4231,15 +4231,15 @@ function openPend(id,rc){
 }
 function pendFromReceipt(rr){
   var g={},ord=[],sum=0;
-  rr.items.forEach(function(x){var a=+x.a||0;if(a<=0)return;var k=x.c+'\u0001'+(x.s||'');if(!(k in g)){g[k]={c:x.c,s:x.s||'',a:0};ord.push(k);}g[k].a+=a;sum+=a;});
-  var id=rr.pend,rows=ord.map(function(k){var q=g[k];return {c:q.c,s:q.s,auto:!!q.s,a:String(q.a)};});
-  rows=rows.length?rows:[{c:'',a:''}];if(PNOTE[id]){rows[0].n=PNOTE[id];rows[0].no=true;}
+  rr.items.forEach(function(x){var a=+x.a||0;if(a<=0)return;var k=x.c+'\u0001'+(x.s||'');if(!(k in g)){g[k]={c:x.c,s:x.s||'',a:0,n:[]};ord.push(k);}g[k].a+=a;if(x.n||x.o)g[k].n.push(x.n||x.o);sum+=a;});
+  var id=rr.pend,rows=ord.map(function(k){var q=g[k];return {c:q.c,s:q.s,auto:!!q.s,a:String(q.a),n:q.n.join(', ')};});
+  rows=rows.length?rows:[{c:'',a:''}];if(PNOTE[id]){rows[0].n=PNOTE[id]+(rows[0].n?' · '+rows[0].n:'');rows[0].no=true;}
   P={id:id,rows:rows,rc:rr.total||sum};R=null;renderPend();
 }
 function pendWrite(it,groups,keep){
   var A=getAcc(pendAcc(it.num,it.cur));if(!A){toast('Нет счёта в '+it.cur);return false;}
   var rid=groups.length>1?uid():'';
-  groups.forEach(function(g){var t={id:uid(),seq:S.seq++,date:it.date,type:'expense',acc:A.id,amount:g.a,note:(String(it.label)+(PNOTE[it.id]?' · '+PNOTE[it.id]:'')+(g.n?' · '+g.n:'')).slice(0,120),cat:g.c,bk:it.id};if(g.s)t.sub=g.s;if(rid)t.rid=rid;S.tx.push(t);});
+  groups.forEach(function(g){var t={id:uid(),seq:S.seq++,date:it.date,type:'expense',acc:A.id,amount:g.a,note:String(it.label)+(g.n?' · '+g.n:'':PNOTE[it.id]?' · '+PNOTE[it.id]:''),cat:g.c,bk:it.id};if(g.s)t.sub=g.s;if(rid)t.rid=rid;S.tx.push(t);});
   if(groups.length===1)pendLearn(it.key,groups[0].c,groups[0].s);
   S.settings.lastAcc=A.id;pendDone(it.id);delete PSUB[it.id];delete PNOTE[it.id];
   if(keep)return true;
