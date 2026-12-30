@@ -291,6 +291,14 @@ nav button.on svg{stroke:var(--fx)}
 .dpcal .d.on{background:var(--fx);color:#fff}
 .dpcal .d:disabled{color:var(--line)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Compact new savings form; keep native-size targets and portrait layout. */
+.sa-entry label{margin-top:8px;font-size:13px}
+.sa-entry input,.sa-entry select,.sa-entry .dpbtn{margin-top:4px;padding:9px 10px;min-height:44px;font-size:15px}
+.sa-entry .amtwrap input{padding-right:56px;font-size:17px}
+.sa-entry .amtwrap span{font-size:12px;right:9px}
+#sa-ex-preview .row{align-items:center;gap:8px}#sa-ex-preview .row b:last-child{white-space:nowrap;flex:none}
+.sa-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:340px){.sa-pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -414,7 +422,7 @@ var AUTO_DEFAULT={date:'2026-09-19',src:'ЦБ РФ',rub:{RUB:1,USD:84.1975,EUR:9
 var KEY='fin-mvp-v1', TKEY='fin-mvp-theme', PKEY='fin-mvp-palette';
 /* Цветные темы: [ключ, название, основной цвет, перелив карточки, тёмная] */
 var PALS=[["espresso", "Эспрессо", "#17100B", "linear-gradient(135deg,#2A1A10,#4A2E1B 60%,#7A4B2A)", true], ["amoled", "AMOLED", "#000000", "linear-gradient(135deg,#000000,#262B33)", true]];
-var VERSION='4.24';
+var VERSION='4.25';
 var DEF_FAVS=['RUB','VND','USD','USDT'];
 var NAMES={RUB:'российский рубль',VND:'вьетнамский донг',USD:'доллар США',EUR:'евро',GBP:'фунт стерлингов',CNY:'китайский юань',JPY:'японская иена',CHF:'швейцарский франк',AUD:'австралийский доллар',CAD:'канадский доллар',THB:'тайский бат',KRW:'южнокорейская вона',AED:'дирхам ОАЭ',TRY:'турецкая лира',KZT:'казахстанский тенге',BTC:'биткоин bitcoin',ETH:'эфириум ethereum',USDT:'tether тезер',USDC:'usd coin',BNB:'bnb binance',SOL:'solana солана',XRP:'xrp ripple',ADA:'cardano кардано',DOGE:'dogecoin доге',TON:'toncoin тон'};
 var ABOUT={
@@ -655,7 +663,7 @@ function toast(m){var el=$('#toast');UNDO=null;el.classList.remove('act');el.tex
 var RATE_CACHE={},RW_CACHE=null;
 function compute(){
   RATE_CACHE={};RW_CACHE=null;
-  var main=S.settings.main,accs={},info={},pairs={},sav={};
+  var main=S.settings.main,accs={},info={},pairs={},sav={},saOn=false;
   function svAcc(cur){return sav[cur]||(sav[cur]={bal:0,lots:[],cur:cur});}
   S.accounts.forEach(function(a){accs[a.id]={bal:0,lots:[],cur:a.cur};});
   function consume(A,amount){
@@ -674,6 +682,17 @@ function compute(){
     return {cost:cost,unknown:unknown,est:est};
   }
   S.tx.slice().sort(cmp).forEach(function(t){
+    if(t.type==='sav_migrate'){
+      if(!saOn&&saRowsOK(t.rows,true)){
+        t.rows.forEach(function(r){var q=accs[r.id],d=r.balance-q.bal;
+          if(q.cur!==main&&d<-SA_EPS)consume(q,-d);
+          if(q.cur!==main&&d>SA_EPS)q.lots.push({amt:d,rate:null,src:null,est:false,date:t.date});
+          q.bal=r.balance;
+        });sav={};saOn=true;
+      }
+      return;
+    }
+    if(t.type==='sa_adj'||(saOn&&saLegacyHistory(t)))return;
     if(t.type==='svadj'){
       var Vadj=svAcc(t.cur);
       Vadj.bal+=t.amount;
@@ -698,11 +717,12 @@ function compute(){
       if(A.cur!==main){var c=consume(A,t.amount);info[t.id]=costOf(c.parts,c.lack);}
     }else if(t.type==='transfer'){
       var B=accs[t.to];if(!B)return;
-      A.bal-=t.amount;B.bal+=t.amount;
+      A.bal-=t.amount;B.bal+=saOn&&saMeta(t)?t.toAmount:t.amount;
       if(A.cur!==main){
         var c2=consume(A,t.amount);
-        c2.parts.forEach(function(p){B.lots.push({amt:p.amt,rate:p.rate,src:p.src,est:p.est,date:p.date});});
-        if(c2.lack>0)B.lots.push({amt:c2.lack,rate:null,src:null,date:t.date});
+        var ratio=saOn&&saMeta(t)?t.toAmount/t.amount:1;
+        c2.parts.forEach(function(p){B.lots.push({amt:p.amt*ratio,rate:p.rate==null?null:p.rate/ratio,src:p.src,est:p.est,date:p.date});});
+        if(c2.lack>0)B.lots.push({amt:c2.lack*ratio,rate:null,src:null,date:t.date});
       }
     }else if(t.type==='exchange'){
       var B2=accs[t.to];if(!B2)return;
@@ -732,8 +752,12 @@ function compute(){
         if(c5.lack>0)A.lots.push({amt:c5.lack,rate:null,src:null,date:t.date});
       }
     }
+    var fee=saOn&&saFee(t);
+    if(fee&&accs[fee.acc]){
+      var fa=accs[fee.acc];fa.bal-=fee.amount;if(fa.cur!==main)consume(fa,fee.amount);
+    }
   });
-  return {accs:accs,info:info,pairs:pairs,sav:sav};
+  return {accs:accs,info:info,pairs:pairs,sav:sav,sa:saReplay()};
 }
 function simulate(accId,amount){
   var a=getAcc(accId),main=S.settings.main;if(!a||a.cur===main||!C.accs[accId])return null;
@@ -813,7 +837,7 @@ var TABS=[['home','Главная'],['accounts','Счета'],['ops','Опера
 
 /* ---------- Рендер экранов ---------- */
 function render(){
-  RW_CACHE=null;
+  RW_CACHE=null;saCapture();
   $('#nav').innerHTML=TABS.map(function(t){
     return '<button data-a="tab" data-v="'+t[0]+'" class="'+(nav.tab===t[0]?'on':'')+'"><svg viewBox="0 0 24 24">'+IC[t[0]]+'</svg>'+t[1]+'</button>';
   }).join('');
@@ -824,6 +848,7 @@ function go(tab,acc){nav.tab=tab;nav.acc=acc||null;nav.sub=null;nav.accAll=false
 
 function backBar(label,action){return '<div class="backbar"><button class="chip" data-a="'+action+'">‹ '+label+'</button></div>';}
 function opRow(t,ctx,short){
+  if(t.sa||['sav_migrate','sa_adj'].includes(t.type))return saOpRow(t);
   if(t.type==='svadj'){
     var signA=t.amount>=0?'+':'−';
     return '<button class="item" data-a="edit" data-id="'+t.id+'"><div class="ic save">🐷</div><div class="grow"><div class="t1">Корректировка накоплений</div><div class="t2">'+esc(t.note||'')+'</div></div><div class="amt fx">'+signA+fmt(Math.abs(t.amount),t.cur)+'</div></button>';
@@ -918,6 +943,7 @@ function viewAccounts(){
     h+='<div class="card"><div class="row"><div><h2>'+esc(a.name)+'</h2><div class="small muted">'+TYPES[a.type]+' · '+a.cur+'</div></div><button class="chip" data-a="editacc" data-id="'+a.id+'">Изменить</button></div>'+
       '<div class="big num" style="font:600 28px/1.2 Unbounded,Onest,sans-serif;margin-top:14px;letter-spacing:-.02em">'+fmt(A.bal,a.cur)+'</div>';
     if(a.cur!==main){var r=rateToMain(a.cur);if(r!=null)h+='<div class="small muted" style="margin-top:4px">≈ '+fmt(A.bal*r,main)+'</div>';}
+    if(saActive())h+='<div class="row small muted" style="margin-top:8px"><span>В накоплениях: '+fmt(saAmount(a.id),a.cur)+'</span><span>Свободно: '+fmt(saAvailable(a),a.cur)+'</span></div>';
     h+='<button class="btn plain" data-a="setbal" data-id="'+a.id+'" style="margin-top:14px">Указать, сколько сейчас на счёте</button><button class="btn plain" data-a="togacc" data-id="'+a.id+'" style="margin-top:8px">'+(a.excl?'Не входит в общую сумму — включить':'Входит в общую сумму — отключить')+'</button></div>';
     if(a.cur!==main){
       var lh='<div class="card"><h3>Партии (FIFO)</h3><div class="small muted" style="margin:-4px 0 6px">Тратятся сверху вниз: сначала самые старые.</div>';
@@ -928,7 +954,7 @@ function viewAccounts(){
       lh+='</div>';
       h+=spoil('fifo_'+a.id,'Партии и курсы (FIFO)',A.lots.length?A.lots.length+' '+plural(A.lots.length,'партия','партии','партий'):'пусто',lh);
     }
-    var ops=S.tx.filter(function(t){return t.acc===a.id||t.to===a.id;}).sort(cmp).reverse(),lim=nav.accAll?ops.length:50,day='';
+    var ops=S.tx.filter(function(t){return t.acc===a.id||t.to===a.id||t.sa&&t.sa.fee&&t.sa.fee.acc===a.id||Array.isArray(t.rows)&&t.rows.some(function(r){return r.id===a.id;});}).sort(cmp).reverse(),lim=nav.accAll?ops.length:50,day='';
     h+='<div class="card"><h3>Операции</h3>'+(ops.length?ops.slice(0,lim).map(function(t){
       var hd=t.date!==day?'<div class="small" style="font-weight:600;color:var(--muted);margin:'+(day?'14px':'2px')+' 0 0">'+dlabel(t.date)+'</div>':'';day=t.date;
       return hd+opRow(t,a.id);
@@ -966,9 +992,9 @@ function opsFiltered(){
   else if(per==='ym'){from=(nav.pym||cur)+'-01';to=(nav.pym||cur)+'-31';}
   var TL={income:'доход',expense:'расход',transfer:'перевод',exchange:'обмен',save:'накопления',unsave:'накопления'};
   return S.tx.filter(function(t){
-    if(!(f==='all'||t.type===f||(f==='save'&&(t.type==='unsave'||t.type==='svadj'))))return false;
+    if(!(f==='all'||t.type===f||(f==='save'&&(t.type==='unsave'||t.type==='svadj'||t.type==='sa_adj'||t.type==='sav_migrate'||t.sa))))return false;
     if(from&&(t.date<from||t.date>to))return false;
-    if(nav.facc&&t.acc!==nav.facc&&t.to!==nav.facc)return false;
+    if(nav.facc&&t.acc!==nav.facc&&t.to!==nav.facc&&!(t.sa&&t.sa.fee&&t.sa.fee.acc===nav.facc)&&!(Array.isArray(t.rows)&&t.rows.some(function(r){return r.id===nav.facc;})))return false;
     var fc=nav.fcats;if(fc&&fc.length&&!(fc.indexOf(t.cat||'')>=0||(t.sub&&fc.indexOf(ckey(t.cat,t.sub))>=0)))return false;
     if(q){
       var a=getAcc(t.acc),b=t.to?getAcc(t.to):null;
@@ -991,7 +1017,7 @@ function opsPers(){
 function opsGroupName(t){
   if(t.type==='income')return 'Доход: '+(t.cat||'Другое');
   if(t.type==='expense')return t.cat||'Другое';
-  return {transfer:'Переводы',exchange:'Обмены',save:'Накопления',unsave:'Накопления',svadj:'Накопления'}[t.type]||'Другое';
+  return {transfer:'Переводы',exchange:'Обмены',save:'Накопления',unsave:'Накопления',svadj:'Накопления',sa_adj:'Накопления',sav_migrate:'Накопления'}[t.type]||'Другое';
 }
 function opsSummary(list){
   var o={n:list.length,exp:0,inc:0,expBy:{},incBy:{},miss:0};
@@ -1098,8 +1124,10 @@ function csvOps(list){
   var rows=[['Дата','Тип','Категория','Счёт','Сумма','Валюта','Счёт назначения','Получено','Валюта получения','Заметка']];
   list.slice().reverse().forEach(function(t){
     if(t.type==='svadj'){rows.push([t.date,TL.svadj,'','',dec(t.amount),t.cur,'','','',t.note||'']);return;}
+    if(['sav_migrate','sa_adj'].includes(t.type)){(t.rows||[]).forEach(function(r){var a=getAcc(r.id);rows.push([t.date,t.type==='sav_migrate'?'Сверка накоплений':'Распределение накоплений','',a?a.name:'',dec(r.amount),r.cur,'','','','Резерв, не денежный поток'+(t.type==='sav_migrate'?' · остаток '+dec(r.balance):'')]);});return;}
     var a=getAcc(t.acc),b=t.to?getAcc(t.to):null;
-    rows.push([t.date,TL[t.type]||t.type,t.cat?catTitle(t):'',a?a.name:'',dec(t.amount),a?a.cur:'',b?b.name:'',t.type==='exchange'?dec(t.toAmount):'',b&&t.type==='exchange'?b.cur:'',t.note||'']);
+    var ff=t.sa&&t.sa.fee,feeNote=ff?'; комиссия '+dec(ff.amount)+' '+ff.cur+(ff.mode==='included'?' (включена)':' (отдельная, счёт '+(getAcc(ff.acc)||{}).name+')'):'';
+    rows.push([t.date,TL[t.type]||t.type,t.cat?catTitle(t):'',a?a.name:'',dec(t.amount),a?a.cur:'',b?b.name:'',t.type==='exchange'||t.sa?dec(t.toAmount):'',b&&(t.type==='exchange'||t.sa)?b.cur:'',(t.note||'')+feeNote]);
   });
   return '\ufeff'+rows.map(function(r){return r.map(csvCell).join(';');}).join('\r\n');
 }
@@ -1146,6 +1174,7 @@ var nfP=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
 /* Накопления по валютам. val — во сколько они обошлись по FIFO (партии накоплений с известным курсом,
    остаток — по общему курсу валюты); mkt — сколько стоят сегодня по рыночному курсу (или ЦБ) */
 function savingsTotal(){
+  if(saActive())return saTotals();
   var main=S.settings.main,sum=0,mktSum=0,mktAll=true,miss=[],per=[];
   Object.keys(C.sav).forEach(function(c){
     var V=C.sav[c],b=V.bal;if(Math.abs(b)<1e-9)return;
@@ -1255,6 +1284,7 @@ function renderGoalCalc(){
 function gcUpdate(){
   var out=$('#gcOut');if(!out||!F||!F.gc)return;
   var g=S.settings.goal,st=savingsTotal(),main=S.settings.main,rem=g.target-st.sum,inc=avgIncome(),pace=savePace(),need=0,months=0,h='';
+  if(saActive()&&st.miss.length){out.innerHTML='<div class="hint warn">Сначала обновите курсы. Сумма накоплений неполная.</div>';return;}
   if(F.mode==='date'){if(F.dateS){months=monthsTo(F.dateS);need=rem/months;}}
   else if(F.mode==='sum'){need=num(F.sumS);if(need>0)months=Math.ceil(rem/need);}
   else{var pc=num(F.pctS);if(pc>0&&inc>0){need=inc*pc/100;months=Math.ceil(rem/need);}}
@@ -1297,6 +1327,7 @@ function gcUpdate(){
   out.innerHTML=h;
 }
 function savePace(){
+  if(saActive())return 0; // Reallocations and exchange are not new savings; no invented pace.
   var from=dayShift(-90),sum=0;
   S.tx.forEach(function(t){
     if(t.date<from)return;var cur,v;
@@ -1307,6 +1338,7 @@ function savePace(){
   return sum/3;
 }
 function goalCard(st,g,link){
+  if(saActive()&&st.miss.length)return '<div class="card"><h3>'+esc(g.name||'Цель')+'</h3><div class="small muted">Цель: '+fmt(g.target,S.settings.main)+'</div><div class="hint warn">Прогресс пока неизвестен: нет актуального курса '+esc(st.miss.join(', '))+'.</div></div>';
   var pct=g.target>0?st.sum/g.target*100:0,done=pct>=100;
   return '<div class="card'+(done?' gold':'')+'"'+(link?' data-a="sub" data-v="savings" style="cursor:pointer"':'')+'>'+
     '<div class="row"><h3 style="margin:0;color:var(--ink)">'+(done?'🎯 ':'')+esc(g.name||'Цель')+'</h3>'+(link?'':'<button class="chip sm" data-a="goal">Изменить</button>')+'</div>'+
@@ -1318,7 +1350,7 @@ function ringRow(st,g,pct,done){
   var rem=g.target-st.sum,pace=savePace(),eta='';
   if(done)eta='Цель достигнута!';
   else if(pace>0){var m=Math.ceil(rem/pace),d=new Date();d.setMonth(d.getMonth()+m);eta='В таком темпе (~'+fmt(pace,main)+' в месяц) — примерно через '+m+' '+plural(m,'месяц','месяца','месяцев')+', '+d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(/\s*г\.$/,'');}
-  else eta='За последние 3 месяца откладываний не было — прогноз появится после первых.';
+  else eta=saActive()?'Темп не рассчитывается по сверкам и перемещениям.':'За последние 3 месяца откладываний не было — прогноз появится после первых.';
   return '<div class="row" style="margin-top:10px;align-items:center;gap:16px">'+ring+'<div class="grow"><div class="num" style="font-weight:600">'+fmt(st.sum,main)+'</div><div class="small muted">из '+fmt(g.target,main)+'</div>'+(done?'':'<div class="small" style="margin-top:6px">Осталось '+fmt(rem,main)+'</div>')+'<div class="small muted" style="margin-top:6px">'+eta+'</div></div></div>';
 }
 var RFILT=null;
@@ -1347,10 +1379,17 @@ function delta(a,b,expense,label){
   return '<small class="'+(bad?'neg':'pos')+'">'+(up?'+':'−')+Math.abs(p)+'% '+label+'</small>';
 }
 
-function applyBalanceDelta(accBal,svBal,t){
+function applyBalanceDelta(accBal,svBal,t,mg){
+  if(t.type==='sav_migrate'){
+    if(mg&&mg.id===t.id){t.rows.forEach(function(r){accBal[r.id]=r.balance;});Object.keys(svBal).forEach(function(c){delete svBal[c];});}
+    return;
+  }
+  if(t.type==='sa_adj')return;
+  if(mg&&cmp(t,mg)>0&&saLegacyHistory(t))return;
+  var ff=mg&&cmp(t,mg)>0&&saFee(t);if(ff)accBal[ff.acc]=(accBal[ff.acc]||0)-ff.amount;
   if(t.type==='income'){accBal[t.acc]=(accBal[t.acc]||0)+t.amount;}
   else if(t.type==='expense'){accBal[t.acc]=(accBal[t.acc]||0)-t.amount;}
-  else if(t.type==='transfer'){accBal[t.acc]=(accBal[t.acc]||0)-t.amount;accBal[t.to]=(accBal[t.to]||0)+t.amount;}
+  else if(t.type==='transfer'){accBal[t.acc]=(accBal[t.acc]||0)-t.amount;accBal[t.to]=(accBal[t.to]||0)+(mg&&cmp(t,mg)>0&&saMeta(t)?t.toAmount:t.amount);}
   else if(t.type==='exchange'){accBal[t.acc]=(accBal[t.acc]||0)-t.amount;accBal[t.to]=(accBal[t.to]||0)+t.toAmount;}
   else if(t.type==='save'){accBal[t.acc]=(accBal[t.acc]||0)-t.amount;var a=getAcc(t.acc);if(a)svBal[a.cur]=(svBal[a.cur]||0)+t.amount;}
   else if(t.type==='unsave'){accBal[t.acc]=(accBal[t.acc]||0)+t.amount;var a2=getAcc(t.acc);if(a2)svBal[a2.cur]=(svBal[a2.cur]||0)-t.amount;}
@@ -1358,7 +1397,8 @@ function applyBalanceDelta(accBal,svBal,t){
 }
 function capitalAt(cutoff){
   var accBal={},svBal={};
-  S.tx.forEach(function(t){if(t.date<=cutoff)applyBalanceDelta(accBal,svBal,t);});
+  var ordered=S.tx.slice().sort(cmp),mg=ordered.find(function(x){return x.type==='sav_migrate'&&saRowsOK(x.rows,true);});
+  ordered.forEach(function(t){if(t.date<=cutoff)applyBalanceDelta(accBal,svBal,t,mg);});
   var main=S.settings.main,total=0,missing=false;
   S.accounts.forEach(function(a){
     if(a.excl)return;
@@ -1581,7 +1621,7 @@ function loadHist(){
 }
 function fxQuality(){
   var main=S.settings.main,rows=[],val=0,loss=0,pending=0,fail=0;
-  fxExchanges().forEach(function(t){
+  fxExchanges().filter(function(t){return !t.sa;}).forEach(function(t){
     var a=getAcc(t.acc),b=getAcc(t.to),tb=histTable(t.date);
     if(!tb){if(HIST_FAIL[t.date])fail++;else pending++;return;}
     var ra=tblRate({rub:tb},a.cur),rb=tblRate({rub:tb},b.cur),rm=tblRate({rub:tb},main);
@@ -1685,6 +1725,7 @@ function renderTplEdit(){
   openSheet('<h2>Шаблон</h2><div class="small muted">'+esc(x.cat)+' · '+(a?esc(a.name):'—')+'</div><label>Название<input data-f="name" value="'+esc(F.name)+'" autocomplete="off"></label><label>Сумма<div class="amtwrap"><input inputmode="decimal" data-f="amountS" value="'+esc(F.amountS)+'" autocomplete="off"><span>'+(a?a.cur:'')+'</span></div></label><button class="btn" data-a="savetpl">Сохранить</button><button class="btn ghost" data-a="deltpl">Удалить шаблон</button>');
 }
 var CHANGELOG=[
+  {v:'4.25',items:['Накопления на реальных счетах: распределение резерва, отдельная корректировка и однократная сверка с резервной копией. Старый учёт работает до подтверждения перехода.','Запись обменов накоплений: фактические списание и зачисление, комиссии без двойного учёта, стоимость покупки FIFO, оценка текущей стоимости и результат продажи.']},
   {v:'4.24',items:['Единый выбор счетов для баланса, прогноза и виджета. Прогноз учитывает обычные траты со всех счетов, предстоящие платежи по подтверждённым датам и оценку обязательных без даты.','Локальная статистика использования за 30 дней в «Ещё». Данные статистики не отправляются и не влияют на финансовые записи.']},
   {v:'4.23',items:['Чек по фото: русские названия продуктов сохраняются в заметке к расходу своей подкатегории, в том числе при подтверждении операции из банка.']},
   {v:'4.22',items:['Окно «Категория расхода»: каждая категория в своей карточке с номером, категория овалом, подкатегории правее, кнопка «Подтвердить» больше не пропадает из-за пустой строки. Чек по фото сам подставляет подкатегории (метка «авто»). В списке «Операции из банка» у каждой операции своя карточка, маленький карандаш и свёрнутая категория: тап открывает подкатегории и «Другая категория».']},
@@ -1715,6 +1756,7 @@ function mustSection(){
   return h;
 }
 function viewSavings(){
+  if(saActive())return saView();
   var main=S.settings.main,g=S.settings.goal,st=savingsTotal();
   var h=backBar('Ещё','back2')+'<h1 style="margin-top:14px">Накопления и цель</h1>';
   h+='<div class="card"><div class="small muted">Всего накоплено</div><div class="num" style="font:600 28px/1.2 Unbounded,Onest,sans-serif;margin-top:6px;letter-spacing:-.02em">'+fmt(st.sum,main)+'</div>';
@@ -1730,6 +1772,7 @@ function viewSavings(){
   if(st.miss.length)h+='<div class="hint warn">Не учтены в сумме: '+st.miss.join(', ')+' — нет курса.</div>';
   h+='<div class="split"><button class="btn income sm" style="width:100%" data-a="save" data-v="save">Отложить</button><button class="btn plain sm" style="width:100%" data-a="save" data-v="unsave">Вернуть на счёт</button></div><button class="btn plain sm" style="width:100%;margin-top:8px" data-a="svadj">Указать сумму накоплений</button>';
   h+='<div class="hint">Накопления не входят в общий баланс. Деньги попадают сюда только когда вы нажимаете «Отложить» — приложение ничего не откладывает само.</div></div>';
+  h+='<div class="card"><h3>Накопления на реальных счетах</h3><div class="small muted">Новая схема: резерв на карте, наличные и крипта. Старые записи пока не изменены.</div><button class="btn income sm" data-a="sa-migrate">Перейти после сверки</button></div>';
   if(g&&g.target>0){h+=goalCard(st,g,false);}
   else h+='<div class="card empty"><b>Цели пока нет</b>Задайте название и сумму — здесь появится шкала прогресса.<button class="btn plain sm" data-a="goal">Поставить цель</button></div>';
   var ops=S.tx.filter(function(t){return t.type==='save'||t.type==='unsave'||t.type==='svadj';}).sort(cmp).reverse();
@@ -1810,7 +1853,7 @@ function aiSummary(){
   o.recurring=S.rec.map(function(r){var a=getAcc(r.acc);return {name:r.name,amount:r.amount,cur:a?a.cur:main,day:r.day,cat:r.cat};});
   var l=limits(),mp=monthProgress();
   if(l.total>0||Object.keys(l.cats).length)o.limits={month:l.total>0?{limit:l.total,spentThisMonth:Math.round(mp.st.exp),daysLeft:mp.daysLeft}:null,byCategory:Object.keys(l.cats).map(function(c){return {cat:c,limit:l.cats[c],spentThisMonth:Math.round(mp.st.cats[c]||0)};})};
-  var sv=savingsTotal();o.savings={totalMain:Math.round(sv.sum),byCur:sv.per.map(function(p){return {cur:p.cur,bal:r0(p.bal)};})};
+  var sv=savingsTotal();o.savings={totalMain:sv.miss.length?null:Math.round(sv.sum),includedInAccounts:saActive(),byCur:sv.per.map(function(p){return {cur:p.cur,bal:r0(p.bal)};})};
   var g=S.settings.goal;o.goal=g&&g.target>0?{name:g.name,target:g.target,saved:Math.round(sv.sum),pacePerMonth:Math.round(savePace())}:null;
   var T={};S.tx.forEach(function(x){if(x.type!=='expense'||x.opening)return;var tg=tagsOf(x);if(!tg.length)return;var v=txToMain(x);if(v==null)return;
     uniq(tg.map(function(z){return z.toLowerCase();})).forEach(function(k){var e=T[k]||(T[k]={tag:tg.filter(function(z){return z.toLowerCase()===k;})[0],totalMain:0,from:x.date,to:x.date});e.totalMain+=v;if(x.date<e.from)e.from=x.date;if(x.date>e.to)e.to=x.date;});});
@@ -2406,7 +2449,7 @@ function buildSummary(){
   var curs={};S.accounts.forEach(function(a){curs[a.cur]=1;});Object.keys(C.sav||{}).forEach(function(c){curs[c]=1;});
   Object.keys(curs).forEach(function(c){var ri=rateInfoC(c);sm.rates[c]={perMain:r6(ri.r),source:ri.src||''};});
   S.accounts.forEach(function(a){var b=C.accs[a.id]?C.accs[a.id].bal:0,r=rateToMain(a.cur);sm.accounts.push({id:a.id,name:a.name,cur:a.cur,balance:r2(b),inMain:r2(a.cur===main?b:(r!=null?b*r:null)),excluded:!!a.excl});});
-  Object.keys(C.sav||{}).forEach(function(c){var b=C.sav[c].bal,r=rateToMain(c);sm.savings.push({cur:c,balance:r2(b),inMain:r2(c===main?b:(r!=null?b*r:null))});});
+  sm.savingsIncludedInAccounts=saActive();if(saActive()){saTotals().per.filter(function(p){return p.bal>SA_EPS;}).forEach(function(p){sm.savings.push({cur:p.cur,balance:r2(p.bal),inMain:p.val==null?null:r2(p.val)});});}else Object.keys(C.sav||{}).forEach(function(c){var b=C.sav[c].bal,r=rateToMain(c);sm.savings.push({cur:c,balance:r2(b),inMain:r2(c===main?b:(r!=null?b*r:null))});});
   var cap=capitalAt('9999-12-31');sm.capital={total:r2(cap.total),someRatesMissing:!!cap.missing};
   S.tx.forEach(function(t){
     if(t.type!=='expense'&&t.type!=='income')return;
@@ -3152,7 +3195,7 @@ function calcTotal(fc){
   });
   return total;
 }
-function curBalance(cur){var b=0;S.accounts.forEach(function(a){if(a.cur===cur&&fcIn(a))b+=C.accs[a.id].bal;});return b;}
+function curBalance(cur){var b=0;S.accounts.forEach(function(a){if(a.cur===cur&&fcIn(a))b+=saAvailable(a);});return b;}
 function mustCats(){return S.settings.must||[];}
 function isMust(x){return !!(x.rec||mustCats().indexOf(x.cat)>=0);}
 function mustGroup(cat){return cat==='Жильё'||cat==='Аренда жилья'?'Жильё и аренда':cat;}
@@ -3267,7 +3310,7 @@ function runwayCalc(){
   list.forEach(function(p){var r=rate(p.cur);if(r==null)return;Vm+=p.daily*r;Um+=p.unsch*r;mm+=p.monthMust*r;mrm+=p.monthRec*r;s30+=p.sched30*r;rcs.push({c:p.cur,r:r});});
   var tot=null;
   if(selected.length&&!missing.length&&(Vm+Um>0||mm>0)){
-    var p={daily:Vm,unsch:Um,bal:calcTotal(),monthMust:mm,monthRec:mrm,sched30:s30,unsch30:Um*30};
+    var p={daily:Vm,unsch:Um,bal:saActive()?saTotalAvailable():calcTotal(),monthMust:mm,monthRec:mrm,sched30:s30,unsch30:Um*30};
     tot=bounds(p,mainWeeks,function(d){return rcs.reduce(function(sm,x){return sm+due(x.c,d)*x.r;},0);});
   }
   return {basis:basis,since:since,per:list,total:tot,gaps:gaps,missing:missing,selected:selected.length,months:months.length};
@@ -4658,6 +4701,366 @@ applyPalette(curPal());
   if(kb)kb.addEventListener('click',function(){var a=document.activeElement;if(isField(a))a.blur();kb.classList.remove('show');});
   document.addEventListener('keydown',function(e){if(e.key==='Enter'&&isField(e.target)&&e.target.tagName==='INPUT'){e.target.blur();}});
 })();
+/* SA425_CORE */
+/* 4.25 savings: earmarks on real accounts, activated only by explicit reconciliation. */
+var SA_EPS=1e-7,SA_BACKUP='fin-mvp-pre-savings-425',SA_FORM=null;
+function saNum(x){return typeof x==='number'&&Number.isFinite(x);}
+function saRowsOK(rows,migration){
+  if(!Array.isArray(rows)||!rows.length)return false;
+  var seen=Object.create(null);
+  return rows.every(function(r){
+    var a=r&&getAcc(r.id);
+    if(!a||a.cur!==r.cur||seen[r.id]||!saNum(r.amount)||r.amount<0)return false;seen[r.id]=1;
+    if(r.cost!=null&&(!saNum(r.cost)||r.cost<0||!r.costCur))return false;
+    return !migration||(saNum(r.balance)&&r.amount<=Math.max(0,r.balance)+SA_EPS);
+  });
+}
+function saMeta(t){
+  var m=t&&t.sa,a=m&&getAcc(t.acc),b=m&&getAcc(t.to);
+  if(!m||m.v!==1||!['exchange','transfer'].includes(t.type)||!m.costCur||!scur(m.costCur)||!a||!b||a.id===b.id||!saNum(t.amount)||!(t.amount>0)||!saNum(t.toAmount)||!(t.toAmount>0)||
+    !saNum(m.from)||!(m.from>0)||Math.abs(m.from-t.amount)>SA_EPS||!saNum(m.to)||!(m.to>0)||Math.abs(m.to-t.toAmount)>SA_EPS||m.feeMain!=null&&(!saNum(m.feeMain)||m.feeMain<0))return null;
+  if(m.fee){
+    var f=m.fee,fa=getAcc(f.acc);
+    if(!fa||fa.cur!==f.cur||!saNum(f.amount)||f.amount<0||!['included','separate'].includes(f.mode)||
+      (f.mode==='included'&&(f.acc!==a.id||f.amount>=t.amount)))return null;
+  }
+  return m;
+}
+function saFee(t){var m=saMeta(t);return m&&m.fee&&m.fee.mode==='separate'&&m.fee.amount>0?m.fee:null;}
+function saFreshRate(cur){
+  var main=S.settings.main;if(cur===main)return {r:1,ts:null,src:'основная валюта'};
+  var m=S.mkt;if(!m||!m.rub||!saNum(m.ts)||m.ts>Date.now()+60000||Date.now()-m.ts>24*36e5)return null;
+  var x=m.rub[cur],y=m.rub[main];if(!saNum(x)||!saNum(y)||x<=0||y<=0)return null;
+  return {r:x/y,ts:m.ts,src:'рыночная оценка'};
+}
+function saLateRate(cur){var m=S.mkt;return m&&m.rub&&m.rub[cur]>0&&m.rub[S.settings.main]>0&&saNum(m.ts)?m.ts:null;}
+function saStamp(ts){return ts?new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';}
+function saReplay(){
+  var out={active:false,migration:null,by:Object.create(null),trades:[],changes:[],alerts:[]}, main=S.settings.main;
+  function bucket(id){var a=getAcc(id);return out.by[id]||(out.by[id]={id:id,cur:a.cur,amount:0,lots:[]});}
+  function push(q,n,c,cc,t){if(n<=SA_EPS)return;q.amount+=n;q.lots.push({amount:n,cost:saNum(c)&&c>=0?c:null,costCur:cc||null,date:t.date,id:t.id});}
+  function take(q,n,cc){
+    var need=n,cost=0,known=true;
+    while(need>SA_EPS&&q.lots.length){var l=q.lots[0],x=Math.min(need,l.amount),p=x/l.amount;
+      if(l.cost==null||l.costCur!==cc)known=false;else cost+=l.cost*p;
+      if(l.cost!=null)l.cost*=1-p;l.amount-=x;need-=x;if(l.amount<=SA_EPS)q.lots.shift();
+    }
+    q.amount=Math.max(0,q.amount-(n-need));return {cost:known&&need<=SA_EPS?cost:null,lack:Math.max(0,need)};
+  }
+  function applyRows(t,rows,initial){
+    rows.forEach(function(r){var q=bucket(r.id),d=r.amount-q.amount;
+      if(d>SA_EPS){var cc=r.costCur||t.basisCur||main,c=r.cost;
+        if(c==null&&q.cur===cc)c=d;push(q,d,c,cc,t);}
+      else if(d<-SA_EPS)take(q,-d,t.basisCur||main);
+      if(!initial&&Math.abs(d)>SA_EPS)out.changes.push({date:t.date,acc:r.id,delta:d,rate:r.rate||null});
+    });
+  }
+  S.tx.slice().sort(cmp).forEach(function(t){
+    if(t.type==='sav_migrate'){
+      if(out.active||!saRowsOK(t.rows,true)){out.alerts.push('Некорректный переход накоплений. Нужна сверка.');return;}
+      out.active=true;out.migration=t.id;applyRows(t,t.rows,true);return;
+    }
+    if(!out.active)return;
+    if(t.type==='sa_adj'){
+      if(saRowsOK(t.rows,false))applyRows(t,t.rows,false);else out.alerts.push('Некорректное распределение накоплений.');return;
+    }
+    if(['save','unsave','svadj'].includes(t.type)){out.alerts.push('Найдена старая операция накоплений после перехода. Нужна сверка.');return;}
+    if(!t.sa)return;var m=saMeta(t);
+    if(!m){out.alerts.push('Неполная запись обмена накоплений.');return;}
+    var a=bucket(t.acc),b=bucket(t.to),cc=m.costCur,fee=saFee(t);
+    if(a.amount+SA_EPS<m.from){out.alerts.push('Обмен превышает резерв исходного счёта. Нужна сверка.');return;}
+    if(fee&&fee.savings===true){var fbal=bucket(fee.acc).amount+(fee.acc===t.to?m.to:0)-(fee.acc===t.acc?m.from:0);
+      if(fbal+SA_EPS<fee.amount){out.alerts.push('Комиссия превышает резерв счёта. Нужна сверка.');return;}}
+    var from=take(a,m.from,cc);
+    var extra=fee&&m.feeMain!=null?m.feeMain:fee?null:0;
+    var feePart=fee&&fee.savings===true?fee.amount:0;
+    var cost=from.cost==null||extra==null?null:from.cost+extra;
+    var realized=null,proceeds=null;
+    if(a.cur!==cc&&b.cur===cc){proceeds=m.to;realized=cost==null?null:proceeds-cost;push(b,m.to,m.to,cc,t);}
+    else push(b,m.to,cost,cc,t);
+    if(feePart>SA_EPS){var fb=bucket(fee.acc),fr=take(fb,feePart,cc);if(fr.lack>SA_EPS)out.alerts.push('Комиссия превышает резерв счёта. Нужна сверка.');}
+    out.trades.push({id:t.id,date:t.date,from:t.acc,to:t.to,cost:cost,costCur:cc,realized:realized,proceeds:proceeds});
+  });
+  return out;
+}
+function saActive(){return !!(C&&C.sa&&C.sa.active);}
+function saAmount(id){return saActive()&&C.sa.by[id]?C.sa.by[id].amount:0;}
+function saAvailable(a){return C.accs[a.id].bal-saAmount(a.id);}
+function saResult(id){
+  var a=getAcc(id),q=C.sa.by[id],amount=q?q.amount:0,r=saFreshRate(a.cur),known=true,cost=0;
+  (q?q.lots:[]).forEach(function(l){if(l.cost==null||l.costCur!==S.settings.main)known=false;else cost+=l.cost;});
+  return {id:id,cur:a.cur,bal:amount,val:amount<=SA_EPS?0:r?amount*r.r:null,mkt:amount<=SA_EPS?0:r?amount*r.r:null,rate:r,cost:known?cost:null};
+}
+function saTotals(){
+  var per=S.accounts.map(function(a){return saResult(a.id);}),miss=[],sum=0;
+  per.forEach(function(p){if(p.val==null){if(!miss.includes(p.cur))miss.push(p.cur);}else sum+=p.val;});
+  return {sum:sum,miss:miss,per:per,mkt:null};
+}
+function saTotalAvailable(){var total=0;S.accounts.forEach(function(a){if(fcIn(a)){var r=rateToMain(a.cur);if(r!=null)total+=saAvailable(a)*r;}});return total;}
+function saLegacyHistory(t){return ['save','unsave','svadj'].includes(t.type);}
+function saRecord(t,backup){
+  var snap=JSON.stringify(S);
+  try{
+    if(backup)localStorage.setItem(SA_BACKUP,snap);
+    S.tx.push(t);S.seq++;localStorage.setItem(KEY,JSON.stringify(S));
+  }catch(e){S=JSON.parse(snap);toast('Не удалось сохранить. Данные не изменены.');return false;}
+  C=compute();closeSheet();render();mirrorSave();nativeSync();toast('Сохранено');return true;
+}
+
+
+/* SA425_UI */
+/* 4.25 savings UI. All writes are explicit; forms use configured account ids. */
+function saWarn(){
+  if(!saActive())return '';
+  var x=C.sa.alerts.slice();
+  S.accounts.forEach(function(a){if(saAmount(a.id)>Math.max(0,C.accs[a.id].bal)+SA_EPS)x.push(a.name+': резерв больше остатка. Уточните сумму.');});
+  return x.length?'<div class="card"><div class="hint warn">'+x.map(esc).join('<br>')+'</div></div>':'';
+}
+function saView(){
+  var main=S.settings.main,g=S.settings.goal,st=saTotals(),h=backBar('Ещё','back2')+'<h1 style="margin-top:14px">Накопления и цель</h1>';
+  h+='<div class="card"><div class="small muted">Всего накоплено · текущая оценка</div><div class="big num" style="font-size:29px;margin:8px 0">'+(st.miss.length?'Известная часть: ':'≈ ')+fmt(st.sum,main)+'</div><div class="small muted">Резерв входит в реальные остатки счетов. В прогнозе доступных средств он исключён.</div>';
+  if(st.miss.length)h+='<div class="hint warn">Нет свежего курса: '+esc(st.miss.join(', '))+'. Итого и прогресс неполные.</div>';
+  h+='</div>'+saWarn()+'<div class="card"><h3>Где лежат накопления</h3>';
+  S.accounts.forEach(function(a){var p=saResult(a.id);
+    h+='<button class="item" data-a="sa-detail" data-id="'+esc(a.id)+'"><div class="grow"><div class="t1">'+esc(a.name)+'</div><div class="t2">'+esc(a.cur)+' · '+(p.cur===main?'рублёвый резерв':p.rate?'курс '+esc(saStamp(p.rate.ts)):'оценка недоступна')+'</div></div><div class="amt num">'+fmt(p.bal,a.cur)+(p.cur!==main?'<small>'+(p.val!=null?'≈ '+fmt(p.val,main):'нет курса')+'</small>':'')+'</div></button>';
+  });
+  h+='<button class="btn income sm" style="width:100%" data-a="sa-adjust">Перераспределить</button><button class="btn plain sm" style="width:100%;margin-top:8px" data-a="sa-correct">Уточнить сумму</button><button class="btn plain sm" style="width:100%;margin-top:8px" data-a="sa-exchange">Обмен / перевод накоплений</button></div>';
+  if(g&&g.target>0){h+=goalCard(st,g,false);h+='<button class="btn plain sm" data-a="goal">Изменить цель</button>';}
+  else h+='<div class="card empty"><b>Цели пока нет</b><button class="btn plain sm" data-a="goal">Поставить цель</button></div>';
+  var ops=S.tx.filter(function(t){return t.type==='sav_migrate'||t.type==='sa_adj'||t.sa;}).slice().sort(cmp).reverse();
+  if(ops.length)h+='<div class="card"><h3>История накоплений</h3>'+ops.map(function(t){return saOpRow(t);}).join('')+'</div>';
+  var old=S.tx.filter(saLegacyHistory).slice().sort(cmp).reverse();
+  if(old.length)h+=spoil('sa-old','Предыдущая история',old.length+' операций','<div class="card"><div class="small muted">Хранится без изменений. После сверки не прибавляется повторно к капиталу.</div>'+old.map(function(t){return opRow(t);}).join('')+'</div>');
+  return h+'<button class="btn plain sm" data-a="sa-backup">Копия до перехода</button><button class="btn ghost sm" data-a="sa-rollback">Отменить переход (если нет новых операций)</button>';
+}
+function saOpRow(t){
+  var a=getAcc(t.acc),b=getAcc(t.to),title=t.type==='sav_migrate'?'Первичная сверка':t.type==='sa_adj'?'Изменение распределения':'Обмен накоплений';
+  var sub=t.sa&&a&&b?a.name+' → '+b.name:dshort(t.date);
+  var amt=t.sa&&b?'+'+fmt(t.toAmount,b.cur):'›';
+  return '<button class="item" data-a="sa-event" data-id="'+esc(t.id)+'"><div class="ic save">🐷</div><div class="grow"><div class="t1">'+esc(title)+'</div><div class="t2">'+esc(sub)+'</div></div><div class="amt fx">'+esc(amt)+'</div></button>';
+}
+function saStart(mode){
+  if(mode==='migration'&&saActive())return;
+  if(mode==='migration'&&(!S.accounts.length||S.tx.some(function(t){return t.date>today();}))){toast('Сначала проверьте счета и будущие операции.');return;}
+  SA_FORM={mode:mode,rows:S.accounts.map(function(a){return {id:a.id,cur:a.cur,balance:C.accs[a.id].bal,amount:mode==='migration'?0:saAmount(a.id),cost:null};})};
+  saRenderRows();
+}
+function saRenderRows(){
+  var f=SA_FORM,m=f.mode==='migration',title=m?'Сверка реальных остатков':f.mode==='correct'?'Уточнить сумму накоплений':'Перераспределить';
+  var h='<h2>'+title+'</h2>';
+  if(m){
+    var old=savingsTotal();h+='<div class="hint">Старые накопления отдельно от счетов: '+old.per.map(function(p){return esc(fmt(p.bal,p.cur));}).join(' · ')+' (не переносим автоматически). Введите фактический остаток каждого счёта и сколько уже отложено. Резерв — часть остатка, не добавка. Перед переходом сохраним отдельную локальную копию.</div>';
+  }else h+='<div class="hint">Изменяется только резерв. Остатки, доходы и расходы не изменяются. Реальные движения записывайте в «Обмен / перевод».</div>';
+  f.rows.forEach(function(r,i){
+    var a=getAcc(r.id);if(!a)return;
+    h+='<div class="card" style="padding:12px"><h3 style="margin:0">'+esc(a.name)+' · '+esc(a.cur)+'</h3>';
+    if(m)h+='<label>Реальный остаток <span class="small muted">(учёт: '+fmt(C.accs[a.id].bal,a.cur)+')</span><div class="amtwrap"><input inputmode="decimal" data-sa-row="'+i+'" data-sa-k="balance" value="'+esc(inp(r.balance))+'"><span>'+esc(a.cur)+'</span></div></label>';
+    else h+='<div class="small muted">На счёте: '+fmt(C.accs[a.id].bal,a.cur)+'</div>';
+    h+='<label>В накоплениях<div class="amtwrap"><input inputmode="decimal" data-sa-row="'+i+'" data-sa-k="amount" value="'+esc(inp(r.amount))+'"><span>'+esc(a.cur)+'</span></div></label>';
+    if(a.cur!==S.settings.main)h+='<details><summary class="small muted">Себестоимость новой части (необязательно)</summary><label>Фактически потрачено при покупке добавленной части<div class="amtwrap"><input inputmode="decimal" data-sa-row="'+i+'" data-sa-k="cost" value="'+(r.cost==null?'':esc(inp(r.cost)))+'" placeholder="если известно"><span>'+esc(S.settings.main)+'</span></div></label></details>';
+    h+='</div>';
+  });
+  h+='<div id="sa-preview" class="hint"></div><button class="btn income" data-a="sa-review">'+(m?'Проверить переход':'Проверить изменения')+'</button><button class="btn plain" style="margin-top:8px" data-a="close">Отмена</button>';
+  openSheet(h);saRowPreview();
+}
+function saRowPreview(){
+  var f=SA_FORM,el=$('#sa-preview');if(!f||!el)return;
+  var known=0,miss=[],old=0,oldMiss=[];f.rows.forEach(function(r){var rate=saFreshRate(r.cur),a=saAmount(r.id);if(r.amount>SA_EPS&&!rate)miss.push(r.cur);else known+=r.amount*(rate?rate.r:0);if(a>SA_EPS&&!rate)oldMiss.push(r.cur);else old+=a*(rate?rate.r:0);});
+  el.textContent=(miss.length?'Известная часть: ':'Итого ≈ ')+fmt(known,S.settings.main)+(miss.length?' · нет курса '+Array.from(new Set(miss)).join(', '):'')+(f.mode==='migration'||miss.length||oldMiss.length?'':' · разница '+(known-old>=0?'+':'−')+fmt(Math.abs(known-old),S.settings.main));
+}
+function saRowsReview(){
+  var f=SA_FORM,m=f&&f.mode==='migration';if(!f)return;
+  var rows=f.rows.map(function(r){return Object.assign({},r,{costCur:S.settings.main,rate:(saFreshRate(r.cur)||{}).r||null});});
+  if(!saRowsOK(rows,m)||rows.some(function(r){return !m&&r.amount>Math.max(0,C.accs[r.id].bal)+SA_EPS;})){toast('Резерв не может быть больше реального остатка. Проверьте суммы.');return;}
+  if(rows.some(function(r){return r.cost!=null&&r.amount<=(m?0:saAmount(r.id))+SA_EPS;})){toast('Себестоимость указывайте только для добавляемой части.');return;}
+  if(f.mode==='adjust'){
+    var delta=0,unknown=false;
+    rows.forEach(function(r){var d=r.amount-saAmount(r.id),rt=saFreshRate(r.cur);if(Math.abs(d)>SA_EPS){if(!rt)unknown=true;else delta+=d*rt.r;}});
+    if(unknown||Math.abs(delta)>Math.pow(10,-cinfo(S.settings.main).d)){toast(unknown?'Нет свежего курса для сверки итогов. Используйте «Уточнить сумму».':'Итого меняется. Используйте «Уточнить сумму» или выровняйте распределение.');return;}
+  }
+  var msg=m?'Подтвердите сверку: прежние накопления сохранятся в истории; баланс каждого счёта станет указанным фактическим, а резерв войдёт в него. Будет отдельная копия до перехода.':'Подтвердите новое распределение. Деньги на счетах не перемещаются.';
+  if(m){var old=savingsTotal();msg+='<br><br><b>Прежний виртуальный резерв:</b> '+(old.per.length?old.per.map(function(x){return esc(fmt(x.bal,x.cur));}).join(' · '):'0')+'<br><b>Новый резерв на счетах:</b><br>'+rows.map(function(r){return esc(getAcc(r.id).name)+': '+esc(fmt(r.amount,r.cur))+' (остаток '+esc(fmt(r.balance,r.cur))+')';}).join('<br>');
+    if(old.per.some(function(x){return x.bal>SA_EPS;})&&!rows.some(function(r){return r.amount>SA_EPS;}))msg+='<br><br><b>Внимание: прежние накопления были ненулевыми, новый резерв равен нулю. Продолжайте только после проверки.</b>';
+  }else msg+='<br><br>'+rows.filter(function(r){return Math.abs(r.amount-saAmount(r.id))>SA_EPS;}).map(function(r){return esc(getAcc(r.id).name)+': '+esc(fmt(saAmount(r.id),r.cur))+' → '+esc(fmt(r.amount,r.cur));}).join('<br>');
+  ask(msg,m?'Подтвердить переход':'Сохранить',function(){
+    if(m&&saActive())return;
+    var t={id:uid(),seq:S.seq,date:today(),type:m?'sav_migrate':'sa_adj',rows:rows,basisCur:S.settings.main,note:m?'Сверка накоплений на счетах':'Распределение накоплений'};
+    if(saRecord(t,m))SA_FORM=null;
+  });
+}
+function saRollback(){
+  var t=S.tx.find(function(x){return x.id===C.sa.migration;});if(!t)return;
+  if(S.tx.some(function(x){return cmp(x,t)>0;})){toast('После перехода есть новые операции. Для возврата нужна сохранённая копия; новые записи не удаляем.');return;}
+  ask('Отменить переход к резервам? Старые операции и цель останутся.','Отменить переход',function(){
+    var snap=JSON.stringify(S);S.tx=S.tx.filter(function(x){return x.id!==t.id;});delete S.settings.saSnapshots;
+    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){S=JSON.parse(snap);toast('Не удалось сохранить');return;}
+    C=compute();closeSheet();render();mirrorSave();nativeSync();toast('Переход отменён');
+  });
+}
+
+function saQuote(a,b){
+  if(a.cur===b.cur)return {r:1,ts:null};
+  var x=saFreshRate(a.cur),y=saFreshRate(b.cur);
+  return x&&y?{r:y.r/x.r,ts:x.ts||y.ts}:null;
+}
+function saExchangeOpen(id){
+  var a=getAcc(id)||S.accounts.find(function(x){return x.cur===S.settings.main&&saAmount(x.id)>0;})||S.accounts.find(function(x){return saAmount(x.id)>0;});
+  if(!a||S.accounts.length<2){toast('Нужны средства в накоплениях и два счёта.');return;}
+  var b=S.accounts.find(function(x){return x.id!==a.id&&x.cur!==a.cur&&x.type==='crypto';})||S.accounts.find(function(x){return x.id!==a.id;});
+  SA_FORM={mode:'exchange',acc:a.id,to:b.id,debit:'',received:'',fee:'',feeMode:'included',feeAcc:a.id,feeSavings:false,ref:'',date:today(),feeVal:''};saExchangeRender();
+}
+function saAccOptions(selected,exclude){
+  return S.accounts.filter(function(a){return a.id!==exclude;}).map(function(a){return '<option value="'+esc(a.id)+'"'+(a.id===selected?' selected':'')+'>'+esc(a.name)+' · '+esc(a.cur)+'</option>';}).join('');
+}
+function saExchangeRender(){
+  var f=SA_FORM,a=getAcc(f.acc),b=getAcc(f.to);if(!a||!b)return;
+  var fa=getAcc(f.feeAcc)||a,m=f.feeMode,sep=m==='separate';
+  var h='<div class="sa-entry"><h2>Обмен накоплений</h2><div class="small muted">Запись совершённой операции. Деньги не переводятся.</div>';
+  h+='<label>Откуда<select data-sa-x="acc">'+saAccOptions(a.id,b.id)+'</select></label><div class="small muted">В резерве '+fmt(saAmount(a.id),a.cur)+'</div>';
+  h+='<label>Куда<select data-sa-x="to">'+saAccOptions(b.id,a.id)+'</select></label>';
+  h+='<label>Дата'+dateInput('data-sa-x="date"',f.date,{max:today()})+'</label>';
+  h+='<div class="sa-pair"><label>'+(sep?'Списано за обмен':'Списано всего')+'<div class="amtwrap"><input inputmode="decimal" data-sa-x="debit" value="'+esc(f.debit)+'"><span>'+esc(a.cur)+'</span></div></label>';
+  h+='<label>Получено (нетто)<div class="amtwrap"><input inputmode="decimal" data-sa-x="received" value="'+esc(f.received)+'"><span>'+esc(b.cur)+'</span></div></label></div>';
+  h+='<label>Комиссия<select data-sa-x="feeMode"><option value="included"'+(!sep?' selected':'')+'>Уже входит в списание / не указана</option><option value="separate"'+(sep?' selected':'')+'>Списана отдельно</option></select></label>';
+  if(sep)h+='<label>Счёт комиссии<select data-sa-x="feeAcc">'+saAccOptions(fa.id,null)+'</select></label>';
+  h+='<label>Сумма комиссии (если известна)<div class="amtwrap"><input inputmode="decimal" data-sa-x="fee" value="'+esc(f.fee)+'" placeholder="0"><span>'+esc(sep?fa.cur:a.cur)+'</span></div></label>';
+  if(sep){
+    h+='<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-sa-x="feeSavings"'+(f.feeSavings?' checked':'')+' style="width:auto"> Комиссия из накоплений</label>';
+    if(fa.cur!==S.settings.main)h+='<label>Эквивалент отдельно списанной комиссии в '+esc(S.settings.main)+' (необязательно)<div class="amtwrap"><input inputmode="decimal" data-sa-x="feeVal" value="'+esc(f.feeVal)+'" placeholder="если известен"><span>'+esc(S.settings.main)+'</span></div></label>';
+  }
+  var q=saQuote(a,b);
+  h+='<details><summary class="small muted">Справочный курс на дату (необязательно)</summary><label>Сколько '+esc(a.cur)+' за 1 '+esc(b.cur)+'<input inputmode="decimal" data-sa-x="ref" value="'+esc(f.ref)+'" placeholder="'+(q&&f.date===today()?esc(inp(q.r)):'нет курса')+'"></label><div class="small muted">Справочный курс — оценка, не гарантированный курс сделки. В другой день укажите его вручную, если известен.</div></details>';
+  h+='<div id="sa-ex-preview" class="card"></div><div class="hint">Списываем с одного счёта, зачисляем на другой и одновременно переносим соответствующий резерв. Комиссию учитываем один раз.</div><button class="btn income" data-a="sa-save-ex">Сохранить обмен / перевод</button><button class="btn plain" style="margin-top:8px" data-a="close">Отмена</button></div>';
+  openSheet(h);saExPreview();
+}
+function saExValues(){
+  var f=SA_FORM,a=getAcc(f.acc),b=getAcc(f.to),fa=f.feeMode==='separate'?getAcc(f.feeAcc):a,x=num(f.debit),y=num(f.received),fee=f.fee.trim()===''?0:num(f.fee),sep=f.feeMode==='separate';
+  var m={v:1,from:x,to:y,costCur:S.settings.main,fee:null,feeKnown:f.fee.trim()!=='',feeMain:0,benchmark:null,refSource:null,refTs:null};
+  if(fee>0&&fa){
+    m.fee={mode:f.feeMode,amount:fee,cur:fa.cur,acc:fa.id,savings:sep&&f.feeSavings};
+    if(sep){var rv=f.feeVal.trim()===''?null:num(f.feeVal),fr=f.date===today()?saFreshRate(fa.cur):null;m.feeMain=fa.cur===S.settings.main?fee:rv!=null&&saNum(rv)&&rv>=0?rv:fr?fee*fr.r:null;}
+  }
+  var ref=f.ref.trim()===''?null:num(f.ref),q=saQuote(a,b);
+  if(ref>0){m.benchmark=ref;m.refSource='указанный курс на дату';m.refDate=f.date;}
+  else if(q&&f.date===today()){m.benchmark=q.r;m.refSource='рыночная оценка';m.refDate=f.date;m.refTs=q.ts;}
+  return {f:f,a:a,b:b,fa:fa,x:x,y:y,fee:fee,sep:sep,m:m};
+}
+function saMetrics(v){
+  if(!(v.x>0&&v.y>0))return null;
+  var extra=0;if(v.sep&&v.fee>0){
+    if(v.fa&&v.fa.cur===v.a.cur)extra=v.fee;
+    else if(v.m.feeMain!=null&&v.a.cur===S.settings.main)extra=v.m.feeMain;
+    else {var r=v.f.date===today()?saFreshRate(v.a.cur):null;extra=r&&v.m.feeMain!=null?v.m.feeMain/r.r:null;}
+  }
+  var total=extra==null?null:v.x+extra,knownFee=v.m.feeKnown?(v.sep?extra:v.fee):null;
+  return {actual:v.x/v.y,full:total==null?null:total/v.y,gross:total,fee:knownFee,loss:total!=null&&v.m.benchmark>0?total-v.m.benchmark*v.y:null,
+    spread:total!=null&&v.m.benchmark>0&&knownFee!=null?total-knownFee-v.m.benchmark*v.y:null};
+}
+function saExPreview(){
+  var el=$('#sa-ex-preview');if(!el||!SA_FORM)return;var v=saExValues(),r=saMetrics(v);
+  if(!r){el.textContent='Введите фактическое списание и зачисление.';return;}
+  var cur=v.a.cur;el.innerHTML='<div class="small muted">Фактический курс '+(r.full==null?'без отдельной комиссии':'с учётом комиссии')+'</div><div class="big num" style="font-size:23px">'+fmt(r.full==null?r.actual:r.full,cur)+' / '+esc(v.b.cur)+'</div>';
+  if(v.m.benchmark)el.innerHTML+='<div class="small muted">Справочный: '+fmt(v.m.benchmark,cur)+' / '+esc(v.b.cur)+' · '+esc(v.m.refSource)+(v.m.refTs?' · '+esc(saStamp(v.m.refTs)):' · '+esc(v.m.refDate))+'</div>';
+  if(r.spread!=null)el.innerHTML+='<div class="row" style="margin-top:9px"><span>Отклонение без комиссии (оценка)</span><b class="'+(r.spread>0?'neg':'pos')+'">'+fmt(-r.spread,cur)+'</b></div>';
+  if(v.fee>0)el.innerHTML+='<div class="row"><span>Комиссия (по записи)</span><b class="neg">'+fmt(-v.fee,v.sep?v.fa.cur:cur)+'</b></div>';else if(!v.m.feeKnown)el.innerHTML+='<div class="small muted">Комиссия отдельно не указана. Фактический курс учитывает списание и зачисление.</div>';
+  if(r.loss!=null)el.innerHTML+='<div class="row"><b>Общий результат против ориентира</b><b class="'+(r.loss>0?'neg':'pos')+'">≈ '+fmt(-r.loss,cur)+'</b></div>';
+  else el.innerHTML+='<div class="hint">Сравнение с рынком недоступно: нет курса на дату или оценки отдельной комиссии.</div>';
+}
+function saExchangeSave(){
+  if(!saActive()||!SA_FORM)return;var v=saExValues(),f=v.f,mg=S.tx.find(function(t){return t.id===C.sa.migration;});
+  if(!saNum(v.x)||!saNum(v.y)||v.x<=0||v.y<=0||!saNum(v.fee)||v.fee<0||(!v.sep&&v.fee>=v.x)||(v.sep&&v.fee<=0)||!v.fa){toast('Проверьте суммы и комиссию');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date)||f.date>today()||!mg||f.date<mg.date||S.tx.some(function(t){return cmp(t,mg)>0&&t.date>f.date;})){toast('Дата обмена должна быть после последней записи и не в будущем.');return;}
+  if(v.a.cur===v.b.cur&&v.y>v.x+SA_EPS){toast('Для перевода одной валюты зачисление не может превышать списание.');return;}
+  if(v.x>Math.min(saAmount(v.a.id),C.accs[v.a.id].bal)+SA_EPS){toast('Недостаточно накоплений на исходном счёте.');return;}
+  if(v.sep&&v.fee>0){
+    var fid=v.fa.id,postBal=C.accs[fid].bal+(fid===v.b.id?v.y:0)-(fid===v.a.id?v.x:0),postSv=saAmount(fid)+(fid===v.b.id?v.y:0)-(fid===v.a.id?v.x:0);
+    if(v.fee>postBal+SA_EPS||v.fee>(f.feeSavings?postSv:postBal-postSv)+SA_EPS){toast('Недостаточно '+(f.feeSavings?'резерва':'свободного остатка')+' для отдельной комиссии.');return;}
+  }
+  if(f.ref.trim()!==''&&!(num(f.ref)>0)){toast('Введите справочный курс больше нуля или оставьте пустым.');return;}
+  if(f.feeVal.trim()!==''&&!(num(f.feeVal)>0)){toast('Проверьте эквивалент комиссии.');return;}
+  var met=saMetrics(v);v.m.effectiveRate=met.full;v.m.refLoss=met.loss;v.m.spread=met.spread;
+  var t={id:uid(),seq:S.seq,date:f.date,type:v.a.cur===v.b.cur?'transfer':'exchange',acc:v.a.id,to:v.b.id,amount:v.x,toAmount:v.y,sa:v.m,note:'Обмен / перевод накоплений'};
+  ask('Сохранить запись: −'+fmt(v.x,v.a.cur)+' → +'+fmt(v.y,v.b.cur)+(v.sep&&v.fee>0?'; отдельная комиссия '+fmt(v.fee,v.fa.cur):'')+'? Реальный обмен приложение не выполняет.','Сохранить',function(){if(saRecord(t,false))SA_FORM=null;});
+}
+
+function saCapture(){
+  if(!saActive()||!S.mkt||!saNum(S.mkt.ts))return;
+  var hist=S.settings.saSnapshots;if(!hist||typeof hist!=='object'||Array.isArray(hist))hist=S.settings.saSnapshots={};
+  var changed=false;
+  S.accounts.forEach(function(a){var p=saResult(a.id);if(!p.rate||!p.rate.ts||p.bal<=SA_EPS||p.val==null)return;
+    var list=Array.isArray(hist[a.id])?hist[a.id]:[],last=list[list.length-1],n={ts:p.rate.ts,value:p.val,amount:p.bal,cost:p.cost,cur:S.settings.main};
+    if(last&&last.ts===n.ts&&last.value===n.value&&last.cost===n.cost&&last.amount===n.amount&&last.cur===n.cur)return;
+    if(last&&last.ts===n.ts)list[list.length-1]=n;else list.push(n);hist[a.id]=list.slice(-365);changed=true;
+  });
+  if(changed){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+}
+function saChart(id){
+  var list=(S.settings.saSnapshots||{})[id];list=Array.isArray(list)?list.filter(function(x){return x&&x.cur===S.settings.main&&saNum(x.ts)&&saNum(x.value);}).slice(-60):[];
+  if(list.length<2)return '<div class="small muted">График появится после двух фактических оценок. Исторические цены не выдумываем.</div>';
+  var vals=list.map(function(x){return x.value;});list.forEach(function(x){if(saNum(x.cost))vals.push(x.cost);});
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals),dy=hi-lo||Math.max(1,Math.abs(hi)*.01),W=288,H=105;
+  function px(i){return 8+i*(W-16)/(list.length-1);}function py(v){return 8+(hi-v)*(H-16)/dy;}
+  var path=list.map(function(x,i){return (i?'L':'M')+px(i)+' '+py(x.value);}).join(' ');
+  var cost=list.every(function(x){return saNum(x.cost);})?'<path d="'+list.map(function(x,i){return (i?'L':'M')+px(i)+' '+py(x.cost);}).join(' ')+'" fill="none" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="2"/>':'';
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="Фактические снимки оценки накоплений">'+cost+'<path d="'+path+'" stroke="var(--income)" stroke-width="3" fill="none"/></svg><div class="row small muted"><span>'+esc(saStamp(list[0].ts))+'</span><span>'+esc(saStamp(list[list.length-1].ts))+'</span></div><div class="small muted">Снимки стоимости резерва; пунктир — себестоимость. Количество могло меняться.</div>';
+}
+function saDetails(id){
+  var a=getAcc(id);if(!a)return;var p=saResult(id),main=S.settings.main;
+  var h='<h2>'+esc(a.name)+' · накопления</h2><div class="card"><div class="small muted">Резерв</div><div class="big num" style="font-size:26px">'+fmt(p.bal,a.cur)+'</div>';
+  if(p.val!=null){h+='<div class="small muted">Текущая оценка: '+fmt(p.val,main)+(p.rate&&p.rate.ts?' · '+esc(saStamp(p.rate.ts)):'')+'</div>';}
+  else {var stale=saLateRate(a.cur);h+='<div class="hint warn">Оценка недоступна: '+(stale?'последний курс '+esc(saStamp(stale))+' устарел':'нет курса')+'.</div>';}
+  h+='<div class="row" style="margin-top:12px"><span>Себестоимость</span><b>'+(p.cost!=null?fmt(p.cost,main):'неизвестна')+'</b></div>';
+  if(p.val!=null&&p.cost!=null&&p.cost>SA_EPS){var d=p.val-p.cost;h+='<div class="row"><span>Изменение стоимости</span><b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmt(d,main)+' ('+(d/p.cost*100).toFixed(2).replace('.',',')+'%)</b></div>';}
+  h+='</div><div class="card"><h3>Динамика стоимости</h3>'+saChart(id)+'</div>';
+  var t=C.sa.trades.filter(function(x){return x.from===id||x.to===id;}),sales=t.filter(function(x){return x.from===id&&x.proceeds!=null;}),known=sales.filter(function(x){return saNum(x.realized)&&x.costCur===main;}),sum=known.reduce(function(n,x){return n+x.realized;},0);
+  h+='<div class="card"><h3>Результат продажи (FIFO)</h3><div class="small muted">'+(!sales.length?'Продаж в основную валюту ещё нет.':(known.length?'Зафиксированный результат: '+fmt(sum,main):'Себестоимость продаж неизвестна')+(known.length<sales.length?' · неполные данные':''))+'</div><div class="small muted">Обмен между иностранными валютами переносит себестоимость; результат фиксируется при продаже в основной валюте. Не налоговый расчёт.</div></div>';
+  h+='<div class="card"><h3>История обменов</h3>'+(t.length?t.slice().reverse().map(function(x){return saOpRow(S.tx.find(function(y){return y.id===x.id;}));}).join(''):'<div class="small muted">Обменов пока нет.</div>')+'</div><button class="btn income" data-a="sa-exchange" data-id="'+esc(id)+'">Обмен / перевод</button><button class="btn plain" style="margin-top:8px" data-a="close">Закрыть</button>';
+  openSheet(h);
+}
+function saEvent(id){
+  var t=S.tx.find(function(x){return x.id===id;});if(!t)return;var h='<h2>'+esc(t.note||'Накопления')+'</h2><div class="small muted">'+esc(dshort(t.date))+'</div>';
+  if(t.sa){var a=getAcc(t.acc),b=getAcc(t.to),m=saMeta(t);if(!m){toast('Запись неполная');return;}
+    h+='<div class="card"><div class="row"><span>Списано · '+esc(a.name)+'</span><b>−'+fmt(t.amount,a.cur)+'</b></div><div class="row"><span>Зачислено · '+esc(b.name)+'</span><b>+'+fmt(t.toAmount,b.cur)+'</b></div>';
+    h+='<div class="row"><span>Фактический курс'+(m.effectiveRate!=null?' с комиссией':'')+'</span><b>'+fmt(m.effectiveRate!=null?m.effectiveRate:t.amount/t.toAmount,a.cur)+' / '+esc(b.cur)+'</b></div>';
+    if(m.fee)h+='<div class="row"><span>Комиссия '+(m.fee.mode==='included'?'включена':'отдельно')+'</span><b>'+fmt(m.fee.amount,m.fee.cur)+'</b></div>';
+    if(m.benchmark>0)h+='<div class="small muted">Справочный: '+fmt(m.benchmark,a.cur)+' / '+esc(b.cur)+' · '+esc(m.refSource||'')+' · '+esc(m.refTs?saStamp(m.refTs):m.refDate||t.date)+'</div>';
+    h+='<div class="row"><span>Результат против ориентира</span><b>'+(m.refLoss!=null?'≈ '+fmt(-m.refLoss,a.cur):'нет оценки')+'</b></div></div>';
+    var tr=C.sa.trades.find(function(x){return x.id===id;});
+    if(tr&&tr.proceeds!=null)h+='<div class="card"><h3>Результат продажи</h3><div class="row"><span>Себестоимость и комиссия</span><b>'+(tr.cost!=null?fmt(tr.cost,tr.costCur):'неизвестно')+'</b></div><div class="row"><span>Зафиксировано</span><b>'+(tr.realized!=null?fmt(tr.realized,tr.costCur):'неизвестно')+'</b></div></div>';
+  }else if(t.rows){h+='<div class="card">'+t.rows.map(function(r){var a=getAcc(r.id);return '<div class="row"><span>'+esc(a?a.name:r.id)+'</span><b>'+fmt(r.amount,r.cur)+'</b></div>';}).join('')+'</div>';}
+  if(t.type!=='sav_migrate'&&!S.tx.some(function(x){return cmp(x,t)>0;}))h+='<button class="btn expense" data-a="sa-del-event" data-id="'+esc(id)+'">Отменить запись учёта</button>';
+  h+='<button class="btn plain" style="margin-top:8px" data-a="close">Закрыть</button>';openSheet(h);
+}
+function saDeleteEvent(id){
+  var t=S.tx.find(function(x){return x.id===id;});if(!t||t.type==='sav_migrate'||S.tx.some(function(x){return cmp(x,t)>0;})){toast('Есть более поздние записи. Отмена недоступна.');return;}
+  ask('Отменить последнюю запись учёта? Реальный банковский обмен не отменяется.','Отменить запись',function(){undoable(function(){S.tx=S.tx.filter(function(x){return x.id!==id;});},'Запись отменена');});
+}
+function saBackup(){
+  var snap;try{snap=localStorage.getItem(SA_BACKUP);}catch(e){}
+  if(!snap){toast('Локальная копия перехода отсутствует.');return;}
+  deliverFile('LuckyFinance-before-savings-425.json',snap,'application/json').then(function(ok){toast(ok?'Копия сохранена':'Не удалось сохранить локальную копию');});
+}
+var saOldEdit=H.edit,saOldDelAcc=H.delacc,saOldSave=H.save,saOldSvAdj=H.svadj;
+H.edit=function(el){var t=S.tx.find(function(x){return x.id===el.dataset.id;});if(t&&(t.sa||['sav_migrate','sa_adj'].includes(t.type)))return saEvent(t.id);
+  if(saActive()&&t&&saLegacyHistory(t)){openSheet('<h2>Предыдущая история накоплений</h2><p>'+esc(t.note||'Старая операция')+'</p><div class="small muted">Сохранена без изменений. Новая сверка использует реальные остатки.</div><button class="btn plain" data-a="close">Закрыть</button>');return;}saOldEdit(el);};
+H.delacc=function(){if(saActive()&&F&&F.id&&S.tx.some(function(t){return t.rows&&t.rows.some(function(r){return r.id===F.id;})||t.sa&&(t.acc===F.id||t.to===F.id||t.sa.fee&&t.sa.fee.acc===F.id);})){toast('Счёт участвует в истории накоплений. Сначала требуется сверка; история не удаляется.');return;}saOldDelAcc();};
+H.save=function(el){if(saActive())return saStart('correct');return saOldSave(el);};
+H.svadj=function(el){if(saActive())return saStart('correct');return saOldSvAdj(el);};
+H['sa-migrate']=function(){saStart('migration');};H['sa-adjust']=function(){saStart('adjust');};H['sa-correct']=function(){saStart('correct');};
+H['sa-review']=saRowsReview;H['sa-exchange']=function(el){saExchangeOpen(el.dataset.id);};H['sa-save-ex']=saExchangeSave;
+H['sa-detail']=function(el){saDetails(el.dataset.id);};H['sa-event']=function(el){saEvent(el.dataset.id);};H['sa-del-event']=function(el){saDeleteEvent(el.dataset.id);};H['sa-rollback']=saRollback;H['sa-backup']=saBackup;
+document.addEventListener('input',function(e){
+  var el=e.target,f=SA_FORM;if(!f||!el.dataset)return;
+  if(el.dataset.saRow!==undefined){var r=f.rows&&f.rows[+el.dataset.saRow],k=el.dataset.saK;if(r&&['amount','balance','cost'].includes(k)){r[k]=k==='cost'&&el.value.trim()===''?null:num(el.value);saRowPreview();}}
+  if(el.dataset.saX&&f.mode==='exchange'&&el.type!=='checkbox'&&el.tagName!=='SELECT'){f[el.dataset.saX]=el.value;saExPreview();}
+});
+document.addEventListener('change',function(e){
+  var el=e.target,f=SA_FORM;if(!f||f.mode!=='exchange'||!el.dataset.saX)return;var k=el.dataset.saX;
+  f[k]=el.type==='checkbox'?el.checked:el.value;if(k==='acc'||k==='to'){f.ref='';if(f.feeMode==='included')f.feeAcc=f.acc;}
+  if(k==='feeMode'||k==='acc'||k==='to'||k==='feeAcc'){saExchangeRender();}else saExPreview();
+});
+
+
 usageInit();C=compute();render();
 nativeInit();
 try{localStorage.removeItem('fin-mvp-trial');localStorage.removeItem('fin-mvp-trialn');var rv=localStorage.getItem('fin-mvp-reverted');if(rv){localStorage.removeItem('fin-mvp-reverted');setTimeout(function(){toast('Версия '+rv+' не запустилась, вернулась прежняя');},800);}}catch(e){}
