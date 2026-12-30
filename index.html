@@ -303,6 +303,32 @@ nav button.on svg{stroke:var(--fx)}
 .s426-reserve{min-height:54px;gap:8px}.s426-reserve .chip{min-width:42px;min-height:42px}
 .s426-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 12px}
 .s426-actions .btn{width:100%;min-height:44px;padding:10px 3px;margin:0;font-size:13px;white-space:nowrap}.s426-actions .btn.plain{background:var(--surface);border:1px solid var(--line)}
+
+body.s427-screen{--bg:#111e23;--surface:#1a2a32;--ink:#e8f2f2;--muted:#9eb7bd;--line:#30454c;--income:#50d2bd;--income-soft:#234d4c;--fx:#50d2bd;--fx-soft:#254b4e;--hero:#17363a;--hero-ink:#e8f2f2;--hero-muted:#9eb7bd;background:#111e23}
+.s427-screen #app{padding:12px 16px 110px}.s427-screen #nav .on{color:#50d2bd}
+.s427{font:400 14px/1.25 Onest,system-ui,sans-serif;color:#e8f2f2;min-height:calc(100vh - 100px)}
+.s427 button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
+.s427-top{display:flex;justify-content:space-between;align-items:center;color:#9eb7bd;font-size:14px;margin:0 0 6px;min-height:32px}
+.s427-top button{min-height:36px;padding:0 6px 0 0;color:#9eb7bd}
+.s427 h1{font:700 25px/1.15 Onest,system-ui,sans-serif;margin:5px 0 14px;letter-spacing:0}
+.s427 h2{font:700 17px/1.2 Onest,system-ui,sans-serif;margin:0}
+.s427-total{background:#17363a;border:1px solid #347d7b;border-radius:13px;padding:12px 14px;margin-bottom:12px}
+.s427-muted{font-size:13px;color:#9eb7bd}.s427-big{font-weight:750;font-size:31px;line-height:1.2;letter-spacing:.3px;margin:6px 0 7px;overflow-wrap:anywhere}
+.s427-goal{display:flex;justify-content:space-between;gap:8px;align-items:center}.s427-goal button{font-size:15px;font-weight:700;text-align:left;padding:4px 0;min-height:27px;overflow-wrap:anywhere}.s427-goal span{color:#9eb7bd;font-size:12px;text-align:right}
+.s427-progress{height:6px;border-radius:7px;background:#30484e;overflow:hidden;margin-top:5px}.s427-progress i{display:block;height:100%;background:#50d2bd;border-radius:7px}
+.s427-reserves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 10px}
+.s427-reserve.s426-reserve{background:#1a2a32;border-radius:13px;display:block;min-height:86px;padding:10px 12px;overflow:hidden}
+.s427-reserve-title{font-size:15px;font-weight:700;margin-bottom:9px}.s427-amount{font-size:21px;font-weight:750;line-height:1.25;white-space:normal;letter-spacing:.1px;overflow-wrap:anywhere}
+.s427-edit{color:#50d2bd!important;font-size:13px!important;display:block;padding:4px 0;min-height:28px;text-align:left}
+.s427-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 12px}.s427-actions button{background:#25494e;border-radius:12px;min-height:44px;padding:8px 2px;font-size:15px;font-weight:700;white-space:nowrap}.s427-actions button.s427-primary{background:#50d2bd;color:#102125}
+.s427-chartcard{background:#192a31;border-radius:13px;padding:12px;margin:0 0 14px}.s427-charthead{display:flex;align-items:center;justify-content:space-between;gap:6px}.s427-charthead button{color:#9eb7bd;font-size:13px;white-space:nowrap;min-height:36px;padding:0 2px}
+.s427-chart{width:100%;display:block;height:auto;margin:8px 0 0}.s427-footnote{color:#9eb7bd;font-size:12px;line-height:1.4}.s427-footer{color:#9eb7bd;font-size:13px;line-height:1.5;margin:15px 0 0}
+.s427-historyhead{margin:0 0 5px}.s427-history{background:#192a31;border-radius:13px;padding:5px 12px}.s427-recent{display:flex!important;width:100%;border:0!important;border-bottom:1px solid #30454c!important;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 0!important;min-height:45px}
+.s427-recent:last-child{border-bottom:0!important}.s427-recent-name{min-width:0}.s427-recent-name b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s427-recent small{display:block;color:#9eb7bd;font-size:11px;margin-top:3px}.s427-recent>b{font-size:14px;white-space:nowrap}
+.s427-pos{color:#50d2bd!important}.s427-neg{color:#f0726a!important}.s427-alert{background:#273c3f;border:1px solid #507972;border-radius:11px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.4}
+.s427-alert button,.s427-link{color:#50d2bd!important;padding:8px 1px!important;min-height:36px;font-weight:600!important;text-align:left}
+@media(max-width:340px){.s427-amount{font-size:18px}.s427-actions button{font-size:13px}.s427 h1{font-size:22px}.s427-big{font-size:28px}}
+
 </style>
 </head>
 <body>
@@ -426,7 +452,7 @@ var AUTO_DEFAULT={date:'2026-09-19',src:'ЦБ РФ',rub:{RUB:1,USD:84.1975,EUR:9
 var KEY='fin-mvp-v1', TKEY='fin-mvp-theme', PKEY='fin-mvp-palette';
 /* Цветные темы: [ключ, название, основной цвет, перелив карточки, тёмная] */
 var PALS=[["espresso", "Эспрессо", "#17100B", "linear-gradient(135deg,#2A1A10,#4A2E1B 60%,#7A4B2A)", true], ["amoled", "AMOLED", "#000000", "linear-gradient(135deg,#000000,#262B33)", true]];
-var VERSION='4.26';
+var VERSION='4.27';
 var DEF_FAVS=['RUB','VND','USD','USDT'];
 var NAMES={RUB:'российский рубль',VND:'вьетнамский донг',USD:'доллар США',EUR:'евро',GBP:'фунт стерлингов',CNY:'китайский юань',JPY:'японская иена',CHF:'швейцарский франк',AUD:'австралийский доллар',CAD:'канадский доллар',THB:'тайский бат',KRW:'южнокорейская вона',AED:'дирхам ОАЭ',TRY:'турецкая лира',KZT:'казахстанский тенге',BTC:'биткоин bitcoin',ETH:'эфириум ethereum',USDT:'tether тезер',USDC:'usd coin',BNB:'bnb binance',SOL:'solana солана',XRP:'xrp ripple',ADA:'cardano кардано',DOGE:'dogecoin доге',TON:'toncoin тон'};
 var ABOUT={
@@ -667,7 +693,7 @@ function toast(m){var el=$('#toast');UNDO=null;el.classList.remove('act');el.tex
 var RATE_CACHE={},RW_CACHE=null;
 function compute(){
   RATE_CACHE={};RW_CACHE=null;
-  var main=S.settings.main,accs={},info={},pairs={},sav={},saOn=false,svTrades=[],svAlerts=[],svConverted=null;
+  var main=S.settings.main,accs={},info={},pairs={},sav={},saOn=false,svTrades=[],svAlerts=[],svConverted=null,svRepair=s427BrokenPair();
   function svAcc(cur){return sav[cur]||(sav[cur]={bal:0,lots:[],cur:cur});}
   S.accounts.forEach(function(a){accs[a.id]={bal:0,lots:[],cur:a.cur};});
   function consume(A,amount){
@@ -686,6 +712,7 @@ function compute(){
     return {cost:cost,unknown:unknown,est:est};
   }
   S.tx.slice().sort(cmp).forEach(function(t){
+    if(s427Ignored(t,svRepair))return;
     if(t.type==='sav_migrate'){
       if(!saOn&&!svConverted&&saRowsOK(t.rows,true)){
         t.rows.forEach(function(r){var q=accs[r.id],d=r.balance-q.bal;
@@ -777,7 +804,7 @@ function compute(){
       var fa=accs[fee.acc];fa.bal-=fee.amount;if(fa.cur!==main)consume(fa,fee.amount);
     }
   });
-  return {accs:accs,info:info,pairs:pairs,sav:sav,sa:saReplay(accs,svConverted),svTrades:svTrades,svAlerts:svAlerts,saMode:saOn,svConverted:svConverted};
+  return {accs:accs,info:info,pairs:pairs,sav:sav,sa:saReplay(accs,svConverted,svRepair),svTrades:svTrades,svAlerts:svAlerts,saMode:saOn,svConverted:svConverted,svRepair:svRepair};
 }
 function simulate(accId,amount){
   var a=getAcc(accId),main=S.settings.main;if(!a||a.cur===main||!C.accs[accId])return null;
@@ -857,7 +884,7 @@ var TABS=[['home','Главная'],['accounts','Счета'],['ops','Опера
 
 /* ---------- Рендер экранов ---------- */
 function render(){
-  RW_CACHE=null;saCapture();s426Capture();
+  RW_CACHE=null;document.body.classList.toggle('s427-screen',nav.tab==='more'&&nav.sub==='savings');saCapture();s426Capture();
   $('#nav').innerHTML=TABS.map(function(t){
     return '<button data-a="tab" data-v="'+t[0]+'" class="'+(nav.tab===t[0]?'on':'')+'"><svg viewBox="0 0 24 24">'+IC[t[0]]+'</svg>'+t[1]+'</button>';
   }).join('');
@@ -868,6 +895,7 @@ function go(tab,acc){nav.tab=tab;nav.acc=acc||null;nav.sub=null;nav.accAll=false
 
 function backBar(label,action){return '<div class="backbar"><button class="chip" data-a="'+action+'">‹ '+label+'</button></div>';}
 function opRow(t,ctx,short){
+  if(s427Ignored(t,C&&C.svRepair))return s427Recent(t);
   if(['sve','sav_demigrate'].includes(t.type))return s426OpRow(t);
   if(t.sa||['sav_migrate','sa_adj'].includes(t.type))return saOpRow(t);
   if(t.type==='svadj'){
@@ -1426,7 +1454,7 @@ function applyBalanceDelta(accBal,svBal,t,mg,demig){
 }
 function capitalAt(cutoff){
   var accBal={},svBal={};
-  var ordered=S.tx.slice().sort(cmp),mg=ordered.find(function(x){return x.type==='sav_migrate'&&saRowsOK(x.rows,true);}),demig=mg&&C&&C.svConverted&&ordered.find(function(x){return x.id===C.svConverted&&x.type==='sav_demigrate'&&cmp(x,mg)>0&&s426ConvertOK(x.rows);});
+  var repair=s427BrokenPair(),ordered=S.tx.slice().sort(cmp).filter(function(t){return !s427Ignored(t,repair);}),mg=ordered.find(function(x){return x.type==='sav_migrate'&&saRowsOK(x.rows,true);}),demig=mg&&C&&C.svConverted&&ordered.find(function(x){return x.id===C.svConverted&&x.type==='sav_demigrate'&&cmp(x,mg)>0&&s426ConvertOK(x.rows);});
   ordered.forEach(function(t){if(t.date<=cutoff)applyBalanceDelta(accBal,svBal,t,mg,demig);});
   var main=S.settings.main,total=0,missing=false;
   S.accounts.forEach(function(a){
@@ -1754,6 +1782,7 @@ function renderTplEdit(){
   openSheet('<h2>Шаблон</h2><div class="small muted">'+esc(x.cat)+' · '+(a?esc(a.name):'—')+'</div><label>Название<input data-f="name" value="'+esc(F.name)+'" autocomplete="off"></label><label>Сумма<div class="amtwrap"><input inputmode="decimal" data-f="amountS" value="'+esc(F.amountS)+'" autocomplete="off"><span>'+(a?a.cur:'')+'</span></div></label><button class="btn" data-a="savetpl">Сохранить</button><button class="btn ghost" data-a="deltpl">Удалить шаблон</button>');
 }
 var CHANGELOG=[
+  {v:'4.27',items:['Исправлена ошибочная нулевая сверка: прежний резерв воспроизводится из истории без повторного начисления.','Согласованный компактный бирюзовый экран RUB и USDT и фактический график со шкалой.']},
   {v:'4.26',items:['Упрощённые накопления: отдельные резервы рублей и USDT, внесение, вывод и обмен между резервами. Старые накопления сразу видны без обязательного перехода.','Корректировка суммы отдельно от движения средств, стоимость и динамика USDT, история комиссий и результата обменов.']},
   {v:'4.25',items:['Накопления на реальных счетах: распределение резерва, отдельная корректировка и однократная сверка с резервной копией. Старый учёт работает до подтверждения перехода.','Запись обменов накоплений: фактические списание и зачисление, комиссии без двойного учёта, стоимость покупки FIFO, оценка текущей стоимости и результат продажи.']},
   {v:'4.24',items:['Единый выбор счетов для баланса, прогноза и виджета. Прогноз учитывает обычные траты со всех счетов, предстоящие платежи по подтверждённым датам и оценку обязательных без даты.','Локальная статистика использования за 30 дней в «Ещё». Данные статистики не отправляются и не влияют на финансовые записи.']},
@@ -1785,7 +1814,7 @@ function mustSection(){
   }
   return h;
 }
-function viewSavings(){return s426View();}
+function viewSavings(){return s427View();}
 function oldSavings425(){
   if(saActive())return saView();
   var main=S.settings.main,g=S.settings.goal,st=savingsTotal();
@@ -4766,7 +4795,7 @@ function saFreshRate(cur){
 }
 function saLateRate(cur){var m=S.mkt;return m&&m.rub&&m.rub[cur]>0&&m.rub[S.settings.main]>0&&saNum(m.ts)?m.ts:null;}
 function saStamp(ts){return ts?new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';}
-function saReplay(realAccs,svConverted){
+function saReplay(realAccs,svConverted,svRepair){
   var out={active:false,migration:null,by:Object.create(null),trades:[],changes:[],alerts:[]}, main=S.settings.main;
   function bucket(id){var a=getAcc(id);return out.by[id]||(out.by[id]={id:id,cur:a.cur,amount:0,lots:[]});}
   function push(q,n,c,cc,t){if(n<=SA_EPS)return;q.amount+=n;q.lots.push({amount:n,cost:saNum(c)&&c>=0?c:null,costCur:cc||null,date:t.date,id:t.id});}
@@ -4787,6 +4816,7 @@ function saReplay(realAccs,svConverted){
     });
   }
   S.tx.slice().sort(cmp).forEach(function(t){
+    if(s427Ignored(t,svRepair))return;
     if(t.type==='sav_migrate'){
       if(out.active||!saRowsOK(t.rows,true)){out.alerts.push('Некорректный переход накоплений. Нужна сверка.');return;}
       out.active=true;out.migration=t.id;applyRows(t,t.rows,true);return;
@@ -5224,7 +5254,7 @@ function s426HistoryPoints(n){
   function alloc(r){var old=ear[r.id];if(old)adj(old.cur,-old.amount);ear[r.id]={cur:r.cur,amount:r.amount};adj(r.cur,r.amount);}
   function mark(date){changed[date]={date:date,rub:bal.RUB,usdt:bal.USDT};}
   S.tx.slice().sort(cmp).forEach(function(t){
-    if(t.date>today())return;
+    if(s427Ignored(t,C&&C.svRepair)||t.date>today())return;
     if(t.type==='sav_migrate'&&!active&&saRowsOK(t.rows,true)){
       bal={RUB:0,USDT:0};ear=Object.create(null);t.rows.forEach(alloc);active=true;mark(t.date);return;
     }
@@ -5338,6 +5368,91 @@ H['s426-move']=function(el){s426MoveOpen(el.dataset.v,'RUB');};H['s426-save']=s4
 document.addEventListener('input',function(e){var f=S426F,k=e.target.dataset&&e.target.dataset.s426;if(!f||!k||e.target.tagName==='SELECT')return;f[k]=e.target.value;if(f.mode==='exchange')s426ExPreview();else if(f.mode==='save'||f.mode==='unsave')s426MoveHint();});
 document.addEventListener('change',function(e){var f=S426F,k=e.target.dataset&&e.target.dataset.s426;if(!f||!k)return;f[k]=e.target.value;if(f.mode==='exchange'){if(k==='cur'){f.amount=f.received=f.fee=f.ref='';}if(k==='cur'||k==='feeMode')s426ExchangeRender();else s426ExPreview();}else if(f.mode==='save'||f.mode==='unsave'){if(k==='cur'){f.acc='';s426MoveRender();}else s426MoveHint();}});
 
+
+
+/* Only invalid all-zero migration + empty demigration after a positive legacy reserve, no intervening reserve operation. */
+function s427BrokenPair(){
+  var list=S.tx.slice().sort(cmp),legacy=Object.create(null);
+  function add(cur,d){if(cur&&saNum(d))legacy[cur]=(legacy[cur]||0)+d;}
+  for(var i=0;i<list.length;i++){
+    var t=list[i];
+    if(t.type==='sav_migrate'){
+      if(!saRowsOK(t.rows,true)||!t.rows.length||!t.rows.every(function(r){return Math.abs(r.amount)<=SA_EPS;})||!Object.keys(legacy).some(function(c){return legacy[c]>SA_EPS;}))return null;
+      for(var j=i+1;j<list.length;j++){
+        var q=list[j],reserveOp=['save','unsave','svadj','sve','sav_migrate','sa_adj','sav_demigrate'].includes(q.type)||q.sa;
+        if(!reserveOp)continue;
+        if(q.type==='sav_demigrate'&&Array.isArray(q.rows)&&q.rows.length===0&&q.id!==t.id)return {migrate:t.id,demigrate:q.id};
+        return null;
+      }return null;
+    }
+    if(t.type==='save'||t.type==='unsave'){var a=getAcc(t.acc);if(a)add(a.cur,t.type==='save'?t.amount:-t.amount);}
+    else if(t.type==='svadj')add(t.cur,t.amount);
+    else if(t.type==='sve'&&s426TradeOK(t)&&t.amount<=(legacy[t.cur]||0)+SA_EPS){add(t.cur,-t.amount);add(t.toCur,t.toAmount);}
+  }return null;
+}
+function s427Ignored(t,repair){return !!(t&&repair&&(t.id===repair.migrate||t.id===repair.demigrate));}
+
+/* Exact approved dark-teal savings presentation; scoped only to this screen. */
+function s427Recent(t){
+  var a=getAcc(t.acc),cur=t.cur||a&&a.cur,title='Сверка накоплений',amt='',cls='',sub=dshort(t.date);
+  if(s427Ignored(t,C.svRepair)){title=t.type==='sav_migrate'?'Сверка не применена':'Переход не применён';sub+=' · резерв сохранён';}
+  else if(t.type==='save'||t.type==='unsave'){title=t.type==='save'?'Пополнение':'Вывод';if(a)title+=(t.type==='save'?' с ':' на ')+a.name;amt=(t.type==='save'?'+':'−')+fmt(t.amount,cur);cls=t.type==='save'?'s427-pos':'s427-neg';}
+  else if(t.type==='svadj'){title='Корректировка';amt=(t.amount>=0?'+':'−')+fmt(Math.abs(t.amount),cur);cls=t.amount>=0?'s427-pos':'s427-neg';}
+  else if(t.type==='sve'){title='Обмен '+t.cur+' → '+t.toCur;amt='+'+fmt(t.toAmount,t.toCur);cls='s427-pos';}
+  else if(t.sa){title='Обмен (предыдущая схема)';var b=getAcc(t.to);amt=b?'+'+fmt(t.toAmount,b.cur):'';}
+  else if(t.type==='sav_demigrate')title='Отделение накоплений';
+  return '<button class="s427-recent" data-a="s426-event" data-id="'+esc(t.id)+'"><div class="s427-recent-name"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><b class="'+cls+'">'+esc(amt||'›')+'</b></button>';
+}
+function s427Chart(n){
+  var pts=s426HistoryPoints(n);if(!pts.length)return '<p class="s427-footnote">График появится после первой записи.</p>';
+  var vals=pts.map(function(x){return x.rub;});pts.forEach(function(x){if(saNum(x.total))vals.push(x.total);});
+  var lo=Math.min(0,Math.min.apply(null,vals)),hi=Math.max(0,Math.max.apply(null,vals)),span=hi-lo||1,rough=span/2.5,pow=Math.pow(10,Math.floor(Math.log10(rough||1))),unit=[1,2,5,10].find(function(x){return x*pow>=rough;})*pow;
+  if(!(unit>0))unit=1;
+  var minY=Math.floor(lo/unit)*unit,maxY=hi+span*.12;if(maxY<=minY)maxY=minY+unit;
+  var w=318,h=146,left=38,right=10,top=9,bottom=25,width=w-left-right,height=h-top-bottom,t0=Date.parse(pts[0].date),t1=Date.parse(pts[pts.length-1].date),base=0;
+  function px(date){return t1>t0?left+(Date.parse(date)-t0)*width/(t1-t0):left+width/2;}
+  function py(v){return top+(maxY-v)*height/(maxY-minY);}
+  function tick(v){if(Math.abs(v)>=1000000)return (v/1000000).toLocaleString('ru-RU',{maximumFractionDigits:1})+'м';if(Math.abs(v)>=1000)return (v/1000).toLocaleString('ru-RU',{maximumFractionDigits:1})+'к';return Math.round(v).toLocaleString('ru-RU');}
+  var grid='';for(var y=minY;y<=maxY+SA_EPS&&y<minY+unit*8;y+=unit){grid+='<line x1="'+left+'" y1="'+py(y)+'" x2="'+(w-right)+'" y2="'+py(y)+'" stroke="#32464d" stroke-width=".7"/><text x="'+(left-4)+'" y="'+(py(y)+3)+'" text-anchor="end" fill="#9cb5bb" font-size="9">'+tick(y)+'</text>';}
+  var rub=pts.map(function(q,i){return (i?'L':'M')+px(q.date)+' '+py(q.rub);}).join(' '),fill=rub+' L'+px(pts[pts.length-1].date)+' '+py(base)+' L'+px(pts[0].date)+' '+py(base)+' Z',foreign=pts.some(function(q){return Math.abs(q.usdt)>SA_EPS;}),full='',prior=false;
+  pts.forEach(function(q){if(q.total==null){prior=false;return;}full+=(prior?' L':' M')+px(q.date)+' '+py(q.total);prior=true;});
+  var dates=[];if(t1-t0>35*864e5){var d=new Date(pts[0].date+'T12:00:00');d.setDate(1);for(var i=0;i<15;i++){var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(Date.parse(ds)>=t0&&Date.parse(ds)<=t1)dates.push({date:ds,text:d.toLocaleString('ru-RU',{month:'short'}).replace('.','')});d.setMonth(d.getMonth()+1);}}
+  if(dates.length<2)dates=[{date:pts[0].date,text:dshort(pts[0].date)},{date:pts[pts.length-1].date,text:dshort(pts[pts.length-1].date)}].filter(function(q,i,a){return i===0||q.date!==a[0].date;});
+  if(dates.length>5)dates=dates.filter(function(q,i){return i%Math.ceil(dates.length/5)===0||i===dates.length-1;});
+  var labels=dates.map(function(q){return '<text x="'+Math.min(w-27,Math.max(left,px(q.date)))+'" y="'+(h-7)+'" text-anchor="middle" fill="#9cb5bb" font-size="10">'+esc(q.text)+'</text>';}).join('');
+  var dots=pts.length<=80?pts.map(function(q){return '<circle cx="'+px(q.date)+'" cy="'+py(q.rub)+'" r="2" fill="#50d2bd"/>';}).join(''):'';
+  var aria=n===90?'Фактическая история накоплений за 3 месяца':'Фактическая история накоплений';
+  return '<svg viewBox="0 0 '+w+' '+h+'" class="s427-chart" role="img" aria-label="'+aria+'">'+grid+'<path d="'+fill+'" fill="#50d2bd" fill-opacity=".18"/><path d="'+rub+'" fill="none" stroke="#50d2bd" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+(foreign?'<path d="'+full+'" fill="none" stroke="#d9e9e8" stroke-width="1.6" stroke-dasharray="4 3"/>':'')+labels+'</svg><div class="s427-footnote">Фактическая история · ₽'+(foreign?' · пунктир: RUB + USDT по доступным курсам':'')+'</div>'+(pts.some(function(q){return q.total==null;})?'<div class="s427-footnote">Пробелы: неизвестный курс USDT.</div>':'');
+}
+function s427View(){
+  var total=s426Totals('RUB'),g=S.settings.goal,n=nav.s427period||90,h='<div class="s427"><div class="s427-top"><span>Lucky Finance</span><button data-a="back2" aria-label="Назад">‹ Ещё</button></div><h1>Накопления и цели</h1>';
+  h+='<div class="s427-total"><div class="s427-muted">Общая сумма · в рублях</div><div class="s427-big">'+(total.miss.length?'≥ ':total.per[1].bal>SA_EPS?'≈ ':'')+fmt(total.sum,'RUB')+'</div>';
+  if(total.miss.length)h+='<div class="s427-footnote">Нет курса USDT; сумма неполная.</div>';
+  if(g&&g.target>0){var gs=s426Totals(S.settings.main),pct=gs.miss.length?null:Math.min(100,Math.max(0,gs.sum/g.target*100));h+='<div class="s427-goal"><button data-a="goal" aria-label="Изменить цель">'+esc(g.name||'Цель')+'</button><span>'+(pct==null?'Нет курса':Math.round(pct)+'% из '+fmt(g.target,S.settings.main))+'</span></div>'+(pct==null?'':'<div class="s427-progress"><i style="width:'+pct+'%"></i></div>');}
+  else h+='<button class="s427-edit" data-a="goal">Поставить цель</button>';
+  h+='</div>';
+  if(saActive())h+='<div class="s427-alert"><b>Отделить накопления</b><div>Ранее накопления были резервом на обычных счетах. Подтвердите перенос один раз, без удвоения капитала.</div><button data-a="s426-convert">Отделить</button></div>';
+  
+  if(C.svAlerts&&C.svAlerts.length)h+='<div class="s427-alert">'+C.svAlerts.map(esc).join('<br>')+'</div>';
+  var hist=s426HistoryPoints(90),end=hist[hist.length-1],before=hist.length>1?hist[hist.length-2]:null,ops=S.tx.filter(function(t){return ['save','unsave','svadj','sve','sav_migrate','sav_demigrate','sa_adj'].includes(t.type)||t.sa;}).slice().sort(cmp).reverse();
+  if(!saActive()&&end&&before&&end.rub<=SA_EPS&&end.usdt<=SA_EPS&&(before.rub>SA_EPS||before.usdt>SA_EPS)&&ops.length){h+='<div class="s427-alert"><b>Последняя дата: резерв стал нулевым</b><div>Проверьте последнюю запись. Мы не добавляем и не удаляем деньги автоматически.</div><button data-a="s426-event" data-id="'+esc(ops[0].id)+'">Посмотреть запись</button></div>';}
+  h+='<div class="s427-reserves">';
+  total.per.forEach(function(p){h+='<div class="s427-reserve s426-reserve"><div class="s427-reserve-title">'+(p.cur==='RUB'?'₽  Рубли':'₮  USDT')+'</div><div class="s427-amount">'+fmt(p.bal,p.cur)+'</div><button class="s427-edit" data-a="s426-edit" data-v="'+p.cur+'">Изменить</button></div>';});
+  h+='</div><div class="s427-actions"><button class="s427-primary" data-a="s426-move" data-v="save">＋ Внести</button><button data-a="s426-exchange">↔ Обмен</button><button data-a="s426-move" data-v="unsave">− Вывести</button></div>';
+  h+='<section class="s427-chartcard"><div class="s427-charthead"><h2>Динамика накоплений</h2><button data-a="s427-period">'+(n===90?'3 мес.':n===30?'1 мес.':n===180?'6 мес.':'1 год')+' ▾</button></div>'+s427Chart(n)+'</section>';
+  if(total.per[1].bal>SA_EPS||ops.some(function(t){return t.type==='sve'||t.sa;}))h+='<button class="s427-link" data-a="s426-detail">USDT: стоимость и обмены ›</button>';
+  var recent=ops.filter(function(t){return !s427Ignored(t,C.svRepair);});h+='<div class="s427-charthead s427-historyhead"><h2>Последние операции</h2><button data-a="s426-history">Все ›</button></div><div class="s427-history">'+(recent.length?recent.slice(0,3).map(s427Recent).join(''):'<div class="s427-footnote">Пока нет операций</div>')+'</div>';
+  var other=saActive()?Array.from(new Set(S.accounts.map(function(a){return a.cur;}))).filter(function(cur){return !S426_CUR.includes(cur)&&s426Bal(cur)>SA_EPS;}):Object.keys(C.sav).filter(function(cur){return !S426_CUR.includes(cur)&&Math.abs(s426Bal(cur))>SA_EPS;});
+  if(other.length)h+=spoil('s427-other','Другие ранее учтённые резервы',other.length+' валют','<div class="card"><div class="small muted">Сохранены в общем капитале, отдельно от RUB/USDT.</div>'+other.map(function(cur){return '<div class="row"><span>'+esc(cur)+'</span><b>'+fmt(s426Bal(cur),cur)+'</b></div>';}).join('')+'</div>');
+  if(C.svConverted)h+='<button class="s427-link" data-a="s426-rollback">Управление переходом 4.25</button>';
+  return h+'<div class="s427-footer">Основные счета показываются только при пополнении или выводе.'+(C.svRepair?'<br><button class="s427-link" data-a="s426-history">Ошибочная нулевая сверка не учтена · история</button>':'')+'</div></div>';
+}
+H['s427-period']=function(){openSheet('<h2>Период</h2>'+[[30,'1 месяц'],[90,'3 месяца'],[180,'6 месяцев'],[365,'1 год']].map(function(x){return '<button class="btn plain" data-a="s427-period-set" data-v="'+x[0]+'">'+x[1]+'</button>';}).join(''));};
+H['s427-period-set']=function(el){nav.s427period=Number(el.dataset.v)||90;closeSheet();render();};
+
+
+H['s426-history']=function(){var ops=S.tx.filter(function(t){return ['save','unsave','svadj','sve','sav_migrate','sav_demigrate','sa_adj'].includes(t.type)||t.sa;}).slice().sort(cmp).reverse();openSheet('<h2>История накоплений</h2><div class="card">'+(ops.length?ops.map(s427Recent).join(''):'Нет операций')+'</div><button class="btn plain" data-a="close">Закрыть</button>');};
+var s427OldEvent=H['s426-event'];H['s426-event']=function(el){var t=S.tx.find(function(x){return x.id===el.dataset.id;});if(s427Ignored(t,C&&C.svRepair)){openSheet('<h2>Сверка не применена</h2><div class="small muted">Запись сохранена в истории. Нулевая сверка и пустой переход не перенесли имевшиеся накопления; при расчёте они исключены. Счета и накопления воспроизводятся по исходным записям. Никаких новых денежных операций.</div><button class="btn plain" data-a="close">Закрыть</button>');return;}return s427OldEvent(el);};
 
 usageInit();C=compute();render();
 nativeInit();
